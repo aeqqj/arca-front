@@ -1,6 +1,6 @@
 export function trending() {
 	return /* HTML */ `
-		<div class="w-100 h-fit px-6 gap-4 flex flex-col">
+		<div class="w-full rounded-md border border-border bg-bg2 p-4 flex flex-col gap-3">
 			<div class="flex gap-2 items-center">
 				<h2 class="text-fg2 text-title-md font-medium">Trending</h2>
 			</div>
