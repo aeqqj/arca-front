@@ -19,7 +19,7 @@ import {
 } from "@lexical/rich-text";
 import { createEmptyHistoryState, registerHistory } from "@lexical/history";
 import { $setBlocksType } from "@lexical/selection";
-import { $generateHtmlFromNodes } from "@lexical/html";
+import { $generateHtmlFromNodes, $generateNodesFromDOM } from "@lexical/html";
 import {
 	ListNode,
 	ListItemNode,
@@ -116,7 +116,7 @@ export function textEditor(): string {
 
 				<div
 					id="${EDITOR_ID}"
-					class="editor-input min-h-60 px-4 py-3 text-fg1 outline-none bg-bg2 is-empty text-body-md hover:bg-bg3/60 transition-colors"
+					class="editor-input min-h-44 px-4 py-3 text-fg1 outline-none bg-bg2 is-empty text-body-md hover:bg-bg3/60 transition-colors sm:min-h-60"
 					contenteditable="true"
 					data-placeholder="Start typing here..."
 				></div>
@@ -206,7 +206,8 @@ export function initTextEditor(): LexicalEditor {
 					const selection = $getSelection();
 					if (!$isRangeSelection(selection)) return;
 					const anchorNode = selection.anchor.getNode();
-					const parent = anchorNode.getTopLevelElementOrThrow();
+					const parent = anchorNode.getTopLevelElement();
+					if (!parent) return;
 					if (
 						$isListNode(parent) &&
 						parent.getListType() === "bullet"
@@ -225,7 +226,8 @@ export function initTextEditor(): LexicalEditor {
 					const selection = $getSelection();
 					if (!$isRangeSelection(selection)) return;
 					const anchorNode = selection.anchor.getNode();
-					const parent = anchorNode.getTopLevelElementOrThrow();
+					const parent = anchorNode.getTopLevelElement();
+					if (!parent) return;
 					if (
 						$isListNode(parent) &&
 						parent.getListType() === "number"
@@ -293,7 +295,8 @@ export function initTextEditor(): LexicalEditor {
 			const selection = $getSelection();
 			if (!$isRangeSelection(selection)) return;
 
-			const node = selection.anchor.getNode().getTopLevelElementOrThrow();
+			const node = selection.anchor.getNode().getTopLevelElement();
+			if (!node) return;
 
 			if (blockSelect) {
 				blockSelect.value = $isHeadingNode(node)
@@ -323,4 +326,23 @@ export function getEditorTextContent(): string {
 	return editorInstance
 		.getEditorState()
 		.read(() => $getRoot().getTextContent());
+}
+
+export function setEditorHtmlContent(html: string): void {
+	if (!editorInstance) return;
+
+	const parser = new DOMParser();
+	const dom = parser.parseFromString(html || "<p></p>", "text/html");
+	editorInstance.update(() => {
+		const root = $getRoot();
+		root.clear();
+		const nodes = $generateNodesFromDOM(editorInstance!, dom);
+		if (nodes.length === 0) {
+			const paragraph = $createParagraphNode();
+			paragraph.append($createTextNode(""));
+			root.append(paragraph);
+			return;
+		}
+		root.append(...nodes);
+	});
 }
