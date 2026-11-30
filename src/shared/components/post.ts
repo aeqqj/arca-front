@@ -5,7 +5,7 @@ import { attachment } from "./attachment.ts";
 export function post() {
 	return /* HTML */ `
 		<div
-			class="w-200 h-fit bg-bg2 border border-border flex flex-col p-6 gap-4 rounded-xs hover:bg-bg3/60 transition-colors cursor-pointer shadow-md"
+			class="w-full min-w-0 bg-bg2 border border-border flex flex-col p-4 sm:p-5 gap-3 rounded-md [overflow-wrap:anywhere]"
 		>
 			<div class="flex gap-4">
 				<img
@@ -43,9 +43,9 @@ export function post() {
 
 			${youtubeLink()} ${githubLink()} ${link()}
 
-			<div class="flex gap-3.5">${attachment()} ${attachment()}</div>
+			<div class="flex flex-wrap gap-3">${attachment()} ${attachment()}</div>
 
-			<div class="flex items-center justify-between">
+			<div class="flex flex-wrap items-center justify-between gap-3">
 				<div class="flex gap-4">
 					<div
 						class="w-fit h-fit flex gap-6 bg-bg3 text-fg3 px-2.5 py-2 border border-border rounded-xs items-center"
