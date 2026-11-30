@@ -1,15 +1,41 @@
 import { initIcons } from "../../../../shared/icons.ts";
+import { showToast } from "../../../../shared/components/toast.ts";
 import { adminHeader } from "../../components/layout/adminHeader.ts";
 import { adminSideBar } from "../../components/layout/adminSideBar.ts";
 import { statCard } from "../../components/dashboard/statCard.ts";
+
+import { api } from "../../../../core/api/api.ts";
+import { normalizePosts } from "../../../../core/api/normalizers.ts";
+import { POSTS, requireList } from "../../admin-contracts.ts";
 import {
-	getMockPendingPosts,
-	mockTags,
-	recentActivities,
-} from "./mock-data.ts";
+	actionButton as retryButton,
+	errorMessage,
+	showMessage,
+} from "../../admin-ui.ts";
+import type { AdminPost } from "../../components/tables/postsTable.ts";
+import { moderate } from "../posts/posts-screen.ts";
+
+type AuditEvent = {
+	action: string;
+	outcome: string;
+	occurred_at: string;
+	target_type: string;
+	target_id: number | null;
+};
+
+type AdminDashboardResponse = {
+	users?: { active?: number };
+	posts?: { active?: number };
+	moderation?: { pending?: number };
+};
+
+const DASHBOARD_ENDPOINT = "/api/v1/admin/dashboard";
 
 export function AdminPage() {
-	document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
+	const app = document.querySelector<HTMLDivElement>("#app")!;
+	app.replaceChildren();
+	app.append(
+		document.createRange().createContextualFragment(`
         <div class="dashboard-layout h-full flex">
             ${adminSideBar()}
             <div class="dashboard-main-column flex flex-col flex-1 min-w-0 min-h-0">
@@ -38,16 +64,17 @@ export function AdminPage() {
                                     <h2 class="dashboard-panel-title">Recent Activity</h2>
                                 </header>
                                 <div class="dashboard-panel-body dashboard-panel-body--activity">
-                                    <div id="recent-activity" class="flex flex-col">
-                                        <p class="text-fg5 text-body-sm">Loading...</p>
+                                    <div id="recent-activity" class="h-full overflow-y-auto" role="status">
+                                        <p class="text-fg5 text-body-sm">Loading…</p>
                                     </div>
                                 </div>
                             </section>
                         </div>
 
                         <section class="dashboard-panel dashboard-pending-panel">
-                            <header class="dashboard-panel-header">
+                            <header class="dashboard-panel-header justify-between gap-2">
                                 <h2 class="dashboard-panel-title">Pending Posts</h2>
+                                <a class="text-fg-link underline text-body-sm" href="/admin/pending-posts">Open queue</a>
                             </header>
                             <table class="dashboard-table">
                                 <colgroup>
@@ -78,206 +105,284 @@ export function AdminPage() {
                     </main>
             </div>
         </div>
-    `;
+    `),
+	);
 	initIcons();
-	loadStats();
-	loadTagDistribution();
-	renderRecentActivity();
-	loadPendingPosts();
+	const dashboard = app.querySelector<HTMLElement>("main")!;
+	void loadStats(dashboard);
+	void loadTagDistribution(
+		dashboard.querySelector<HTMLElement>("#tag-distribution")!,
+	);
+	void loadPendingPosts(dashboard);
+	void loadActivity(
+		dashboard.querySelector<HTMLElement>("#recent-activity")!,
+	);
 }
 
-async function loadStats() {
-	let userCount = 0;
-	let pendingCount = 0;
-
+async function loadStats(root: HTMLElement) {
+	const userStat = root.querySelector<HTMLElement>("#stat-users")!;
+	const postStat = root.querySelector<HTMLElement>("#stat-posts")!;
+	const pendingStat = root.querySelector<HTMLElement>("#stat-pending")!;
+	for (const stat of [userStat, postStat, pendingStat])
+		stat.textContent = "Loading…";
 	try {
-		const { api } = await import("../../../../core/api/api.ts");
-		const { ADMIN, POST } =
-			await import("../../../../core/api/endpoints.ts");
-
-		const [users, pendingPosts] = await Promise.all([
-			api.get<any[]>(ADMIN.USERS).catch(() => []),
-			api.get<any[]>(POST.BY_PENDING).catch(() => []),
-		]);
-
-		userCount = users.length;
-		pendingCount = pendingPosts.length;
-	} catch (e) {
-		console.warn("API unavailable for stats");
+		const dashboard =
+			await api.get<AdminDashboardResponse>(DASHBOARD_ENDPOINT);
+		userStat.textContent = formatCount(dashboard.users?.active);
+		postStat.textContent = formatCount(dashboard.posts?.active);
+		pendingStat.textContent = formatCount(dashboard.moderation?.pending);
+	} catch {
+		showMessage(userStat, "Unavailable", () => void loadStats(root));
+		postStat.textContent = "Unavailable";
+		pendingStat.textContent = "Unavailable";
 	}
-
-	document.getElementById("stat-users")!.textContent = String(
-		userCount || 32,
-	);
-	document.getElementById("stat-posts")!.textContent = "—";
-	document.getElementById("stat-pending")!.textContent = String(
-		pendingCount || 5,
-	);
 }
 
-async function loadTagDistribution() {
-	let tags: { tag: string; count: number }[] = [];
+function formatCount(value: number | undefined): string {
+	return typeof value === "number" && Number.isFinite(value)
+		? String(value)
+		: "Unavailable";
+}
 
+async function loadTagDistribution(container: HTMLElement) {
+	showMessage(container, "Loading…");
 	try {
-		const { api } = await import("../../../../core/api/api.ts");
-		const { POST } = await import("../../../../core/api/endpoints.ts");
-		const posts = await api.get<any[]>(POST.BASE);
+		const posts = normalizePosts(requireList(await api.get(POSTS)));
 
 		const tagMap = new Map<string, number>();
 		for (const post of posts) {
-			const tag = post.postTag || "Uncategorized";
-			tagMap.set(tag, (tagMap.get(tag) || 0) + 1);
+			const tag = post.postTag?.trim() || "Uncategorized";
+			tagMap.set(tag, (tagMap.get(tag) ?? 0) + 1);
 		}
 
-		tags = Array.from(tagMap.entries())
+		const tags = Array.from(tagMap.entries())
 			.map(([tag, count]) => ({ tag, count }))
 			.sort((a, b) => b.count - a.count);
-	} catch (e) {
-		console.warn("API unavailable, using mock tag data:", e);
-	}
 
+		renderTagDistribution(container, tags);
+	} catch (error) {
+		showMessage(
+			container,
+			`Could not load tags: ${errorMessage(error)}`,
+			() => void loadTagDistribution(container),
+		);
+	}
+}
+
+function renderTagDistribution(
+	container: HTMLElement,
+	tags: { tag: string; count: number }[],
+) {
 	if (tags.length === 0) {
-		tags = mockTags;
+		renderMessage(container, "No posts yet.");
+		return;
 	}
 
-	renderTagDistribution(tags);
+	const maxCount = Math.max(...tags.map((tag) => tag.count));
+	container.replaceChildren(
+		...tags.map(({ tag, count }) => {
+			const row = document.createElement("div");
+			row.className = "dashboard-tag-row";
+
+			const label = document.createElement("span");
+			label.className = "dashboard-tag-label";
+			label.textContent = tag;
+
+			const track = document.createElement("div");
+			track.className = "dashboard-tag-track";
+			const fill = document.createElement("div");
+			fill.className = "dashboard-tag-fill";
+			fill.style.width = `${Math.round((count / maxCount) * 100)}%`;
+			track.append(fill);
+
+			const total = document.createElement("span");
+			total.className = "dashboard-tag-count";
+			total.textContent = String(count);
+			row.append(label, track, total);
+			return row;
+		}),
+	);
 }
 
-function renderTagDistribution(tags: { tag: string; count: number }[]) {
-	const container = document.getElementById("tag-distribution")!;
-	const maxCount = Math.max(...tags.map((t) => t.count));
-
-	container.innerHTML = tags
-		.map(({ tag, count }) => {
-			const pct = Math.round((count / maxCount) * 100);
-			return /* HTML */ `
-				<div class="dashboard-tag-row">
-					<span class="dashboard-tag-label">${tag}</span>
-					<div class="dashboard-tag-track">
-						<div
-							class="dashboard-tag-fill"
-							style="width: ${pct}%"
-						></div>
-					</div>
-					<span class="dashboard-tag-count">${count}</span>
-				</div>
-			`;
-		})
-		.join("");
-}
-
-function renderRecentActivity() {
-	const container = document.getElementById("recent-activity")!;
-
-	container.innerHTML = recentActivities
-		.map(
-			(a) => `
-        <div class="dashboard-activity-item">
-            <div class="dashboard-activity-icon">
-                <i data-lucide="${a.icon}" class="w-4 h-4"></i>
-            </div>
-            <div class="flex-1 min-w-0">
-                <p class="dashboard-activity-text">${a.text}</p>
-                <p class="text-label-md text-fg5 mt-1">${a.time}</p>
-            </div>
-        </div>
-    `,
-		)
-		.join("");
-
-	initIcons();
-}
-
-async function loadPendingPosts() {
-	let posts: any[] = [];
+async function loadActivity(container: HTMLElement) {
+	showMessage(container, "Loading activity…");
 	try {
-		const { api } = await import("../../../../core/api/api.ts");
-		const { POST } = await import("../../../../core/api/endpoints.ts");
-		posts = await api.get<any[]>(POST.BY_PENDING);
-	} catch (e) {
-		console.warn("API unavailable, using mock data:", e);
+		const response = await api.get<{ content: unknown }>(
+			"/api/v1/admin/audit-events?size=5",
+		);
+		const events = requireList<AuditEvent>(response.content);
+		if (!events.length) {
+			showMessage(container, "No recent activity.");
+			return;
+		}
+		container.replaceChildren(
+			...events.map((event) => {
+				const row = document.createElement("p");
+				row.className =
+					"text-fg3 text-body-sm [overflow-wrap:anywhere]";
+				const target =
+					event.target_id == null ? "" : ` #${event.target_id}`;
+				row.textContent = `${event.action.replaceAll("_", " ")} · ${event.target_type}${target} · ${event.outcome} · ${formatDate(event.occurred_at)}`;
+				return row;
+			}),
+		);
+	} catch (error) {
+		showMessage(
+			container,
+			`Could not load activity: ${errorMessage(error)}`,
+			() => void loadActivity(container),
+		);
 	}
+}
 
+async function loadPendingPosts(root: HTMLElement) {
+	const tbody = root.querySelector<HTMLTableSectionElement>(
+		"#pending-table-body",
+	)!;
+	renderTableMessage(tbody, "Loading pending posts…");
+	try {
+		const posts = normalizePosts(
+			requireList(await api.get(`${POSTS}/pending`)),
+		);
+		if (root.isConnected)
+			renderPendingPosts(root, tbody, posts.slice(0, 10));
+	} catch (error) {
+		renderTableMessage(
+			tbody,
+			`Could not load pending posts: ${errorMessage(error)}`,
+			() => void loadPendingPosts(root),
+		);
+	}
+}
+
+function renderPendingPosts(
+	root: HTMLElement,
+	tbody: HTMLTableSectionElement,
+	posts: AdminPost[],
+) {
 	if (posts.length === 0) {
-		posts = getMockPendingPosts();
+		renderTableMessage(tbody, "No pending posts.");
+		return;
 	}
 
-	renderPendingPosts(posts);
+	tbody.replaceChildren(
+		...posts.map((post) => {
+			const row = document.createElement("tr");
+			row.append(
+				textCell(post.title ?? "Untitled", "text-fg2"),
+				textCell(
+					`${post.firstName ?? ""} ${post.lastName ?? ""}`.trim() ||
+						"Unknown author",
+					"text-fg3",
+				),
+				textCell(post.departmentName ?? "—", "text-fg3"),
+				textCell(
+					post.postTag || "—",
+					"text-fg3",
+					"dashboard-tag-badge",
+				),
+				textCell(
+					formatDate(post.createdAt),
+					"text-fg3",
+					"dashboard-cell-text whitespace-nowrap",
+				),
+				actionCell(root, post),
+			);
+			return row;
+		}),
+	);
+
+	initIcons(tbody);
 }
 
-function renderPendingPosts(posts: any[]) {
-	const tbody = document.getElementById("pending-table-body")!;
-
-	tbody.innerHTML = posts
-		.map(
-			(post) => `
-        <tr>
-            <td class="text-fg2"><span class="dashboard-cell-text">${post.title}</span></td>
-            <td class="text-fg3"><span class="dashboard-cell-text">${post.firstName} ${post.lastName}</span></td>
-            <td class="text-fg3"><span class="dashboard-cell-text">${post.departmentName}</span></td>
-            <td class="text-fg3"><span class="dashboard-tag-badge">${post.postTag || "—"}</span></td>
-            <td class="text-fg3"><span class="dashboard-cell-text whitespace-nowrap">${formatDate(post.createdAt)}</span></td>
-            <td class="text-fg3 text-right">
-                <div class="flex gap-2 justify-end">
-                    <button class="dashboard-reject-button" data-reject="${post.id}" title="Reject" aria-label="Reject post">
-                        <i data-lucide="x" class="w-4 h-4"></i>
-                    </button>
-                    <button class="dashboard-approve-button" data-approve="${post.id}" title="Approve" aria-label="Approve post">
-                        <i data-lucide="check" class="w-4 h-4"></i>
-                    </button>
-                </div>
-            </td>
-        </tr>
-    `,
-		)
-		.join("");
-
-	initIcons();
-	bindPostActions();
+function renderMessage(container: HTMLElement, message: string) {
+	const paragraph = document.createElement("p");
+	paragraph.className = "text-fg5 text-body-sm";
+	paragraph.textContent = message;
+	container.replaceChildren(paragraph);
 }
 
-function bindPostActions() {
-	document
-		.querySelectorAll<HTMLButtonElement>("[data-approve]")
-		.forEach((btn) => {
-			btn.addEventListener("click", async () => {
-				const postId = btn.dataset.approve!;
-				await handlePostAction(Number(postId), true);
-			});
+function renderTableMessage(
+	tbody: HTMLTableSectionElement,
+	message: string,
+	retry?: () => void,
+) {
+	const row = document.createElement("tr");
+	const cell = document.createElement("td");
+	cell.colSpan = 6;
+	cell.className = "text-center py-4 text-fg5";
+	cell.textContent = message;
+	if (retry) cell.append(" ", retryButton("Retry", retry));
+	row.append(cell);
+	tbody.replaceChildren(row);
+}
+
+function textCell(
+	value: string,
+	cellClass: string,
+	valueClass = "dashboard-cell-text",
+) {
+	const cell = document.createElement("td");
+	cell.className = cellClass;
+	const text = document.createElement("span");
+	text.className = valueClass;
+	text.textContent = value;
+	cell.append(text);
+	return cell;
+}
+
+function actionCell(root: HTMLElement, post: AdminPost) {
+	const cell = document.createElement("td");
+	cell.className = "text-fg3 text-right";
+	const actions = document.createElement("div");
+	actions.className = "flex gap-2 justify-end";
+
+	const run = (approved: boolean) =>
+		moderate(root, post, approved, (message) => {
+			showToast(message);
+			void loadPendingPosts(root);
+			void loadStats(root);
+			void loadTagDistribution(
+				root.querySelector<HTMLElement>("#tag-distribution")!,
+			);
+			void loadActivity(
+				root.querySelector<HTMLElement>("#recent-activity")!,
+			);
 		});
-
-	document
-		.querySelectorAll<HTMLButtonElement>("[data-reject]")
-		.forEach((btn) => {
-			btn.addEventListener("click", async () => {
-				const postId = btn.dataset.reject!;
-				await handlePostAction(Number(postId), false);
-			});
-		});
+	const reject = actionButton("reject", "x", "Reject post", () => run(false));
+	const approve = actionButton("approve", "check", "Approve post", () =>
+		run(true),
+	);
+	actions.append(reject, approve);
+	cell.append(actions);
+	return cell;
 }
 
-async function handlePostAction(postId: number, approved: boolean) {
-	try {
-		const { api } = await import("../../../../core/api/api.ts");
-		const { POST } = await import("../../../../core/api/endpoints.ts");
-
-		await api.post(POST.APPROVE(String(postId)), {
-			approved,
-			rejectionReason: approved ? undefined : "Rejected by admin",
-		});
-
-		loadPendingPosts();
-		loadStats();
-	} catch (e) {
-		console.error("Failed to approve/reject post:", e);
-	}
+function actionButton(
+	action: "approve" | "reject",
+	icon: string,
+	label: string,
+	onClick: () => void,
+) {
+	const button = document.createElement("button");
+	button.className = `dashboard-${action}-button`;
+	button.type = "button";
+	button.addEventListener("click", onClick);
+	button.title = label;
+	button.setAttribute("aria-label", label);
+	const iconElement = document.createElement("i");
+	iconElement.dataset.lucide = icon;
+	iconElement.className = "w-4 h-4";
+	button.append(iconElement);
+	return button;
 }
 
-function formatDate(dateStr: string): string {
+function formatDate(dateStr: string | undefined): string {
 	if (!dateStr) return "—";
 	const date = new Date(dateStr);
-	const now = new Date();
-	const diffMs = now.getTime() - date.getTime();
+	if (Number.isNaN(date.getTime())) return "—";
+
+	const diffMs = Date.now() - date.getTime();
 	const diffMin = Math.floor(diffMs / 60000);
 	const diffHr = Math.floor(diffMin / 60);
 	const diffDay = Math.floor(diffHr / 24);

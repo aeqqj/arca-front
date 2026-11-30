@@ -1,4 +1,6 @@
 import avatarPlaceholder from "/dog.png";
+import { escapeHtml } from "../../admin-ui.ts";
+import { sortHeader } from "./sortHeader.ts";
 import { tableEmptyRow } from "./tableEmptyRow.ts";
 
 export interface User {
@@ -17,16 +19,6 @@ export interface UserSortConfig {
 	direction: "asc" | "desc";
 }
 
-function sortIndicator(field: string, sort: UserSortConfig): string {
-	if (sort.field === field && sort.direction === "asc") {
-		return '<i data-lucide="arrow-up" class="w-3 h-3 ml-1 inline"></i>';
-	}
-	if (sort.field === field && sort.direction === "desc") {
-		return '<i data-lucide="arrow-down" class="w-3 h-3 ml-1 inline"></i>';
-	}
-	return "";
-}
-
 export function usersTable(users: User[], sort: UserSortConfig) {
 	return /* HTML */ `
 		<table class="data-table data-table--users">
@@ -42,21 +34,13 @@ export function usersTable(users: User[], sort: UserSortConfig) {
 			</colgroup>
 			<thead>
 				<tr>
-					<th data-sort="id">ID${sortIndicator("id", sort)}</th>
-					<th data-sort="name">Name${sortIndicator("name", sort)}</th>
-					<th data-sort="email">
-						Email${sortIndicator("email", sort)}
-					</th>
-					<th data-sort="role">Role${sortIndicator("role", sort)}</th>
-					<th data-sort="department">
-						Department${sortIndicator("department", sort)}
-					</th>
-					<th data-sort="course">
-						Course${sortIndicator("course", sort)}
-					</th>
-					<th data-sort="created">
-						Created${sortIndicator("created", sort)}
-					</th>
+					${sortHeader("ID", "id", sort)}
+					${sortHeader("Name", "name", sort)}
+					${sortHeader("Email", "email", sort)}
+					${sortHeader("Role", "role", sort)}
+					${sortHeader("Department", "department", sort)}
+					${sortHeader("Course", "course", sort)}
+					${sortHeader("Created", "created", sort)}
 					<th class="text-right">Actions</th>
 				</tr>
 			</thead>
@@ -67,20 +51,20 @@ export function usersTable(users: User[], sort: UserSortConfig) {
 							.map(
 								(user) => `
                 <tr>
-                    <td class="text-fg4 truncate">${user.id}</td>
+                    <td class="text-fg4 truncate">${escapeHtml(user.id)}</td>
                     <td>
                         <div class="flex items-center gap-2">
-                            <img src="${avatarPlaceholder}" class="w-6 h-6 rounded-xs shrink-0 object-cover" />
-                            <span class="truncate text-fg2">${user.first_name} ${user.last_name}</span>
+                            <img src="${avatarPlaceholder}" alt="" class="w-6 h-6 rounded-xs shrink-0 object-cover" />
+                            <span class="truncate text-fg2">${escapeHtml(user.first_name)} ${escapeHtml(user.last_name)}</span>
                         </div>
                     </td>
-                    <td class="text-fg3 truncate">${user.email}</td>
-                    <td class="${user.role === "ADMIN" ? "text-blue-200" : "text-fg4"} truncate">${user.role}</td>
-                    <td class="text-fg3 truncate">${user.department}</td>
-                    <td class="text-fg3 truncate">${user.course}</td>
-                    <td class="text-fg4 truncate">${user.created}</td>
+                    <td class="text-fg3 truncate">${escapeHtml(user.email)}</td>
+                    <td class="${user.role.split(", ").includes("ADMIN") ? "text-blue-200" : "text-fg4"} truncate">${escapeHtml(user.role)}</td>
+                    <td class="text-fg3 truncate">${escapeHtml(user.department)}</td>
+                    <td class="text-fg3 truncate">${escapeHtml(user.course)}</td>
+                    <td class="text-fg4 truncate">${escapeHtml(user.created)}</td>
                     <td class="text-right">
-                        <button class="data-table-action">
+                        <button type="button" class="data-table-action" data-manage="${escapeHtml(user.id)}" aria-label="Manage user ${escapeHtml(user.id)}">
                             <i data-lucide="ellipsis" class="w-3 h-3"></i>
                         </button>
                     </td>
@@ -97,9 +81,9 @@ export function bindUserTableSort(
 	onSort: (field: string) => void,
 	root: ParentNode = document,
 ) {
-	root.querySelectorAll("[data-sort]").forEach((el) => {
+	root.querySelectorAll("[data-sort] button").forEach((el) => {
 		el.addEventListener("click", () => {
-			onSort(el.getAttribute("data-sort")!);
+			onSort(el.closest("[data-sort]")!.getAttribute("data-sort")!);
 		});
 	});
 }
