@@ -19,11 +19,11 @@ export function pagination({
 	const end = Math.min(safePage * pageSize, totalItems);
 
 	return /* HTML */ `
-		<div class="flex justify-between items-center mt-3" id="${id}">
+		<div class="mt-3 flex flex-wrap items-center justify-between gap-2" id="${id}">
 			<p class="text-body-md text-fg4">
 				Showing ${start}–${end} of ${totalItems}
 			</p>
-			<div class="flex items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2">
 				<button
 					type="button"
 					class="px-3 py-1.5 bg-bg2 text-body-md text-fg4 rounded-xs hover:text-fg3 hover:bg-bg3/90 border border-border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"

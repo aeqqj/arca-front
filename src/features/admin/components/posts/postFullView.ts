@@ -1,100 +1,90 @@
 import avatarPlaceholder from "/dog.png";
-import { link, githubLink } from "../../../../shared/components/link.ts";
-import { attachment } from "../../../../shared/components/attachment.ts";
-import type { Post } from "./postTypes.ts";
+import { api } from "../../../../core/api/api.ts";
+import { htmlToText } from "../../../../shared/utils/htmlToText.ts";
+import {
+	actionButton,
+	errorMessage,
+	escapeHtml,
+	formatDate,
+	renderMarkup,
+	showMessage,
+} from "../../admin-ui.ts";
+import {
+	postAuthor,
+	postSubjects,
+	type AdminPost,
+} from "../tables/postsTable.ts";
 
-export function postFullView(post: Post, showStatus = true) {
-	return /* HTML */ `
-		<div class="w-full p-6">
-			<div
-				class="w-full max-w-4xl mx-auto h-fit bg-bg2 border border-border flex flex-col p-6 gap-4 rounded-xs shadow-md"
-			>
-				<div class="flex gap-4">
-					<img
-						src="${avatarPlaceholder}"
-						class="w-12 h-12 rounded-xs mt-1 shrink-0"
-					/>
-					<div
-						class="w-full flex justify-between items-start min-w-0"
-					>
-						<div class="flex flex-col gap-1">
-							<span class="text-body-lg text-fg3"
-								>${post.firstName} ${post.lastName}</span
-							>
-							<span class="text-fg4 text-body-md"
-								>${formatRelativeTime(
-									post.createdAt,
-								)}${showStatus
-									? ` <span class="text-fg5">[${formatStatus(post.status)}]</span>`
-									: ""}</span
-							>
-						</div>
-						<div
-							class="p-1 hover:bg-bg5/60 transition-colors rounded-xs shrink-0"
-						>
-							<i
-								data-lucide="ellipsis"
-								class="w-4 h-4 text-fg3"
-							></i>
-						</div>
-					</div>
-				</div>
-				<p class="text-fg2 text-title-lg font-medium">${post.title}</p>
-				<div
-					class="w-fit h-fit py-0.5 px-3 bg-red-100 text-bg2 rounded-xs text-body-md"
-				>
-					${post.postTag || "Uncategorized"}
-				</div>
-				<p class="text-fg3 text-body-lg mt-1">${post.content}</p>
-			</div>
-
-			${post.hasGithub || post.hasLink
-				? `
-                <div class="w-full h-fit bg-bg2 border border-border flex flex-col p-6 rounded-xs gap-4 mt-4">
-                    <h4 class="text-fg3 font-medium">Attachments</h4>
-                    <div class="w-full flex flex-col gap-4">
-                        ${post.hasGithub ? githubLink() : ""}
-                        ${post.hasLink ? link() : ""}
-                    </div>
-                </div>
-            `
-				: ""}
-			${post.attachmentCount
-				? `
-                <div class="w-full h-fit bg-bg2 border border-border flex flex-col p-6 rounded-xs gap-4 mt-4">
-                    <h4 class="text-fg3 font-medium">Files</h4>
-                    <div class="w-full flex flex-col gap-4">
-                        ${Array(post.attachmentCount)
-							.fill(0)
-							.map(() => attachment())
-							.join("")}
-                    </div>
-                </div>
-            `
-				: ""}
+export function postFullView(post: AdminPost) {
+	const view = document.createElement("article");
+	view.className = "flex min-w-0 flex-col gap-4 p-4 sm:p-6";
+	renderMarkup(
+		view,
+		`<div class="flex gap-4">
+		<img src="${avatarPlaceholder}" alt="" class="size-12 rounded-xs shrink-0" />
+		<div class="min-w-0"><p class="text-body-lg text-fg3 break-all">${escapeHtml(postAuthor(post))}</p>
+			<p class="text-body-md text-fg4">${formatDate(post.createdAt)} · ${escapeHtml(post.status?.replaceAll("_", " ").toLowerCase() || "Unknown status")}</p></div>
 		</div>
-	`;
-}
-
-function formatStatus(status: string): string {
-	return status
-		.replace(/_/g, " ")
-		.toLowerCase()
-		.replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function formatRelativeTime(dateStr: string): string {
-	if (!dateStr) return "—";
-	const date = new Date(dateStr);
-	const now = new Date();
-	const diffMs = now.getTime() - date.getTime();
-	const diffMin = Math.floor(diffMs / 60000);
-	const diffHr = Math.floor(diffMin / 60);
-	const diffDay = Math.floor(diffHr / 24);
-
-	if (diffMin < 1) return "just now";
-	if (diffMin < 60) return `${diffMin}m ago`;
-	if (diffHr < 24) return `${diffHr}h ago`;
-	if (diffDay < 7) return `${diffDay}d ago`;
-	return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+		<h2 class="text-title-lg font-medium text-fg2 [overflow-wrap:anywhere]">${escapeHtml(post.title || "Untitled post")}</h2>
+		<p class="text-body-md text-fg4 [overflow-wrap:anywhere]">${escapeHtml(postSubjects(post))}</p>
+		<p class="whitespace-pre-wrap text-body-lg text-fg3 [overflow-wrap:anywhere]">${escapeHtml(htmlToText(post.content ?? ""))}</p>
+		${post.rejectionReason ? `<p class="text-body-md text-fg3 [overflow-wrap:anywhere]">Rejection reason: ${escapeHtml(post.rejectionReason)}</p>` : ""}`,
+	);
+	const attachments = document.createElement("div");
+	attachments.className =
+		"flex flex-col items-start gap-2 border-t border-border pt-4 text-body-md";
+	const status = document.createElement("p");
+	status.setAttribute("role", "status");
+	for (const link of post.links ?? []) {
+		try {
+			const url = new URL(link.url);
+			if (url.protocol !== "https:" && url.protocol !== "http:") continue;
+			const anchor = document.createElement("a");
+			anchor.href = url.href;
+			anchor.target = "_blank";
+			anchor.rel = "noopener noreferrer";
+			anchor.className =
+				"text-fg-link underline [overflow-wrap:anywhere]";
+			anchor.textContent = link.label || url.href;
+			attachments.append(anchor);
+		} catch {
+			/* Ignore invalid stored links. */
+		}
+	}
+	for (const file of post.files ?? []) {
+		if (!(file.id > 0)) continue;
+		attachments.append(
+			actionButton(
+				`Download ${file.fileName || "attachment"}`,
+				async (button) => {
+					button.disabled = true;
+					showMessage(status, "Downloading…");
+					try {
+						const blob = await api.download(
+							`/api/v1/files/download/${file.id}`,
+						);
+						if (!view.isConnected) return;
+						const url = URL.createObjectURL(blob);
+						const anchor = document.createElement("a");
+						anchor.href = url;
+						anchor.download = file.fileName || "attachment";
+						view.append(anchor);
+						anchor.click();
+						anchor.remove();
+						window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+						showMessage(status, "");
+					} catch (error) {
+						showMessage(
+							status,
+							`Could not download attachment: ${errorMessage(error)}`,
+						);
+					} finally {
+						button.disabled = false;
+					}
+				},
+			),
+		);
+	}
+	if (attachments.childElementCount) view.append(attachments, status);
+	return view;
 }

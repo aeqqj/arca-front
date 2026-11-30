@@ -244,29 +244,6 @@
 	.dashboard-approve-button {
 		@apply border-good/25 text-good hover:bg-good/10;
 	}
-	.dashboard-layout > aside {
-		transition: width 180ms ease;
-	}
-	@media (max-width: 767px) {
-		.dashboard-layout > aside {
-			@apply w-16;
-		}
-		.dashboard-layout > aside > div:first-child {
-			@apply justify-center px-2;
-		}
-		.dashboard-layout > aside > div:nth-child(2) {
-			@apply px-2;
-		}
-		.dashboard-layout > aside > div:nth-child(2) a {
-			@apply justify-center px-2;
-		}
-		.dashboard-layout > aside > div:nth-child(2) a span {
-			@apply sr-only;
-		}
-		.dashboard-layout > div > header {
-			@apply px-5;
-		}
-	}
 	@media (max-width: 639px) {
 		.dashboard-content {
 			@apply gap-2 p-2;
@@ -329,40 +306,31 @@
 		}
 	}
 	.admin-page-content {
-		@apply flex-1 min-h-0 overflow-auto p-8 flex flex-col;
+		@apply flex min-h-0 flex-1 flex-col overflow-auto p-3 sm:p-5 lg:p-8;
 	}
 	.admin-content-stack {
-		@apply my-auto;
+		@apply my-0;
 	}
 	.admin-table-container {
-		@apply w-full overflow-visible border border-border rounded-xs bg-bg2;
+		@apply w-full min-w-0 overflow-x-auto rounded-xs border border-border bg-bg2;
 	}
-	.admin-table-container--users {
-		min-width: 60rem;
-	}
-	.admin-table-container--posts {
-		min-width: 43.75rem;
-	}
-	.admin-table-container--courses {
-		min-width: 45rem;
+	.admin-table-container:focus-visible {
+		@apply outline outline-fg4;
 	}
 	.pending-posts-table-viewport {
-		@apply overflow-x-auto overflow-y-hidden;
-	}
-	.pending-posts-table-viewport .admin-table-container {
-		@apply h-full;
+		@apply min-w-0 overflow-auto;
 	}
 	.admin-table-container .data-table {
 		@apply border-0 rounded-none;
 	}
 	.admin-post-table-layout {
-		@apply grid w-full gap-4;
+		@apply grid w-full min-w-0 gap-4;
 		grid-template-columns: minmax(0, 1fr);
-		min-width: 43.75rem;
 	}
-	.admin-post-table-layout:has(.admin-post-preview) {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		min-width: 88.5rem;
+	@media (min-width: 80rem) {
+		.admin-post-table-layout:has(.admin-post-preview) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	.data-table {
 		@apply w-full bg-bg2 border-separate border-spacing-0 border border-border rounded-xs table-fixed;
