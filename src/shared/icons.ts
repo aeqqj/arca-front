@@ -41,6 +41,7 @@ import {
 	CircleAlert,
 	Clock,
 	BarChart3,
+	LogOut,
 } from "lucide";
 
 export function initIcons(
@@ -90,6 +91,7 @@ export function initIcons(
 			CircleAlert,
 			Clock,
 			BarChart3,
+			LogOut,
 		},
 	});
 }

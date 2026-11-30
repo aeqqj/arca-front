@@ -1,6 +1,33 @@
+import { api } from "../api/api.ts";
+import { getCurrentUser } from "../auth/session.ts";
+import { showToast } from "../../shared/components/toast.ts";
+import { routeDecision, safeReturnPath } from "./access.ts";
 import { routes } from "./routes.ts";
 
+let navigation = 0;
+
 document.addEventListener("click", (e) => {
+	const logoutButton =
+		e.target instanceof Element
+			? e.target.closest<HTMLButtonElement>("button[data-logout]")
+			: null;
+	if (logoutButton) {
+		if (logoutButton.disabled) return;
+		logoutButton.disabled = true;
+		void api
+			.logout()
+			.then(({ cleared }) => {
+				if (cleared) {
+					window.history.replaceState({}, "", "/auth/signin");
+					urlLocationHandler();
+					showToast("Signed out.");
+				}
+			})
+			.finally(() => {
+				logoutButton.disabled = false;
+			});
+		return;
+	}
 	if (
 		e.defaultPrevented ||
 		e.button !== 0 ||
@@ -39,24 +66,80 @@ document.addEventListener("click", (e) => {
 	}
 
 	e.preventDefault();
-	window.history.pushState({}, "", url.href);
+	const fromPath = window.location.pathname.replace(/\/+$/, "") || "/";
+	const from = fromPath + window.location.search;
+	window.history.pushState({ from }, "", url.href);
 	urlLocationHandler();
 });
 
 export const urlLocationHandler = () => {
-	let location = window.location.pathname;
-
-	console.log("current path:", location);
-
-	if (location.length == 0) {
-		location = "/";
-	}
-
-	const route = routes[location] || routes[404];
-
-	route.page();
+	void renderRoute();
 };
 
-window.onpopstate = urlLocationHandler;
+async function renderRoute() {
+	const request = ++navigation;
+	const path = window.location.pathname.replace(/\/+$/, "") || "/";
+	const route = Object.hasOwn(routes, path) ? routes[path] : routes[404];
+	if (route.access === "public") {
+		route.page();
+		return;
+	}
 
-urlLocationHandler();
+	showRouteMessage("Checking your session…");
+	try {
+		const user = await getCurrentUser();
+		if (request !== navigation) return;
+		const decision = routeDecision(route.access, user);
+		if (decision === "signin") {
+			const next = safeReturnPath(
+				window.location.pathname + window.location.search,
+			);
+			window.history.replaceState(
+				{},
+				"",
+				`/auth/signin?next=${encodeURIComponent(next)}`,
+			);
+			urlLocationHandler();
+			return;
+		}
+		if (decision === "forbidden") {
+			const message = showRouteMessage(
+				"You don’t have access to this page.",
+			);
+			const back = document.createElement("a");
+			back.href = "/";
+			back.className = "text-fg-link underline";
+			back.textContent = "Back to feed";
+			message.append(back);
+			return;
+		}
+		route.page();
+	} catch {
+		if (request !== navigation) return;
+		const message = showRouteMessage(
+			"Your session could not be checked. Try again.",
+		);
+		const retry = document.createElement("button");
+		retry.type = "button";
+		retry.className =
+			"w-fit rounded border border-border px-3 py-2 text-fg1 hover:bg-bg3";
+		retry.textContent = "Try again";
+		retry.addEventListener("click", urlLocationHandler);
+		message.append(retry);
+	}
+}
+
+function showRouteMessage(text: string): HTMLElement {
+	const app = document.querySelector<HTMLDivElement>("#app")!;
+	const main = document.createElement("main");
+	main.className =
+		"mx-auto flex w-full max-w-xl flex-col gap-4 px-6 py-16 text-fg1";
+	const message = document.createElement("p");
+	message.setAttribute("role", "status");
+	message.textContent = text;
+	main.append(message);
+	app.replaceChildren(main);
+	return main;
+}
+
+window.onpopstate = urlLocationHandler;

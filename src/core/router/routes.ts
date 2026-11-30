@@ -1,5 +1,9 @@
 import { SignInPage } from "../../features/auth/signin-page.ts";
 import { SignUpPage } from "../../features/auth/signup-page.ts";
+import {
+	PasswordRecoveryPage,
+	ResetPasswordPage,
+} from "../../features/auth/password-recovery-page.ts";
 import { HomePage } from "../../features/home/home-page.ts";
 import { ProfilePage } from "../../features/profile/profile-page.ts";
 import { CreatePostPage } from "../../features/create-post/create-post-page.ts";
@@ -11,7 +15,12 @@ import { AdminPostsPage } from "../../features/admin/pages/posts/admin-posts-pag
 import { AdminPendingPostsPage } from "../../features/admin/pages/pending-posts/admin-pending-posts-page.ts";
 import { AdminCoursesPage } from "../../features/admin/pages/courses/admin-courses-page.ts";
 
-export const routes: Record<string, { page: () => void }> = {
+export interface Route {
+	page: () => void;
+	access?: "public" | "authenticated" | "admin";
+}
+
+export const routes: Record<string, Route> = {
 	"/": {
 		page: HomePage,
 	},
@@ -20,9 +29,19 @@ export const routes: Record<string, { page: () => void }> = {
 	},
 	"/auth/signin": {
 		page: SignInPage,
+		access: "public",
 	},
 	"/auth/signup": {
 		page: SignUpPage,
+		access: "public",
+	},
+	"/auth/forgot-password": {
+		page: PasswordRecoveryPage,
+		access: "public",
+	},
+	"/reset-password": {
+		page: ResetPasswordPage,
+		access: "public",
 	},
 	"/create-post": {
 		page: CreatePostPage,
@@ -35,20 +54,34 @@ export const routes: Record<string, { page: () => void }> = {
 	},
 	"/admin": {
 		page: AdminPage,
+		access: "admin",
 	},
 	"/admin/users": {
 		page: AdminUsersPage,
+		access: "admin",
 	},
 	"/admin/posts": {
 		page: AdminPostsPage,
+		access: "admin",
 	},
 	"/admin/pending-posts": {
 		page: AdminPendingPostsPage,
+		access: "admin",
 	},
 	"/admin/courses": {
 		page: AdminCoursesPage,
+		access: "admin",
 	},
-	// 404: {
-	//     page: ErrorPage,
-	// }
+	404: {
+		access: "public",
+		page: () => {
+			document.querySelector("#app")!.innerHTML = `
+				<main class="mx-auto flex w-full max-w-xl flex-col gap-4 px-6 py-16 text-fg1">
+					<h1 class="text-2xl font-semibold">Page not found</h1>
+					<p class="text-sm text-fg3">This address may have changed.</p>
+					<a href="/" class="w-fit text-sm text-fg-link underline">Back to feed</a>
+				</main>
+			`;
+		},
+	},
 };
