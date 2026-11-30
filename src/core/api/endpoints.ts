@@ -3,22 +3,28 @@ export const AUTH = {
 	REGISTER: "/api/v1/auth/register",
 	REFRESH: "/api/v1/auth/refresh",
 	LOGOUT: "/api/v1/auth/logout",
+	PASSWORD_RECOVERY: "/api/v1/auth/password-recovery",
+	PASSWORD_RESET: "/api/v1/auth/password-reset",
 } as const;
 
 export const USER = {
 	BASE: "/api/v1/user",
+	ME: "/api/v1/user/me",
 	BY_ID: (id: string) => `/api/v1/user/${id}`,
 	PROFILE_PICTURE: (id: string) => `/api/v1/user/${id}/profile-picture`,
 } as const;
 
 export const POST = {
 	BASE: "/api/v1/posts",
+	SEARCH: "/api/v1/posts/search",
+	MINE: "/api/v1/posts/mine",
 	BY_ID: (id: string) => `/api/v1/posts/${id}`,
 	BY_USER: (id: string) => `/api/v1/posts/user/${id}`,
 	BY_PENDING: "/api/v1/posts/pending",
 	BY_HISTORY: (id: string) => `/api/v1/posts/history/${id}`,
 	APPROVE: (id: string) => `/api/v1/posts/${id}/approve`,
-	BY_PENDING_DEPARTMENT: (id: string) => `/api/v1/posts/pending/${id}`,
+	BY_PENDING_DEPARTMENT: (id: string) =>
+		`/api/v1/posts/pending/department/${id}`,
 	// BY_DEPARTMENT: (id: string) => `/api/v1/posts/department/${id}`,
 } as const;
 
@@ -44,7 +50,7 @@ export const VAULT = {
 	BY_ID: (id: string) => `/api/v1/vaults/${id}`,
 	ADD: "/api/v1/vaults/add",
 	USER: "/api/v1/vaults/user",
-	CHECK: "/api/v1/vaults/check",
+	CHECK: (id: string) => `/api/v1/vaults/check/${id}`,
 	REMOVE: "/api/v1/vaults/remove",
 	EDIT: "/api/v1/vaults/edit-label",
 };
@@ -52,7 +58,8 @@ export const VAULT = {
 export const ADMIN = {
 	CREATE_ADMIN: "/api/v1/admin/create-admin",
 	BANNED_EMAILS: "/api/v1/admin/banned-emails",
-	UNBAN_EMAIL: (email: string) => `/api/v1/admin/banned-emails/${email}`,
+	UNBAN_EMAIL: (email: string) =>
+		`/api/v1/admin/banned-emails/${encodeURIComponent(email)}`,
 	USERS: "/api/v1/admin/users",
 	USERS_BY_ID: (id: string) => `/api/v1/admin/users/${id}`,
 	PROMOTE: (id: string) => `/api/v1/admin/users/${id}/promote`,
