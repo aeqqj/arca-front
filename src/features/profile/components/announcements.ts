@@ -1,7 +1,7 @@
 export function announcements() {
 	return /* HTML */ `
 		<div
-			class="w-100 h-fit bg-bg2 border border-border p-6 gap-4 flex flex-col rounded-xs"
+			class="w-full rounded-md border border-border bg-bg2 p-4 flex flex-col gap-3"
 		>
 			<div class="flex gap-2 items-center">
 				<!-- <i data-lucide="pin" class="w-4 h-4 text-fg3"></i> -->
