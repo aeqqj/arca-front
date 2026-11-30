@@ -13,6 +13,18 @@
 	</head>
 	<body class="h-screen overflow-hidden">
 		<div id="app" class="h-full flex flex-col"></div>
+		<section
+			id="toast-stack"
+			class="toast-stack"
+			aria-label="Notifications"
+			hidden
+		></section>
+		<div
+			id="toast-announcements"
+			class="sr-only"
+			aria-live="polite"
+			aria-relevant="additions"
+		></div>
 		<script type="module" src="/src/main.ts"></script>
 	</body>
 </html>

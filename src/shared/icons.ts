@@ -38,8 +38,10 @@ import {
 	SquarePen,
 	BookOpenText,
 	Check,
+	CircleAlert,
 	Clock,
 	BarChart3,
+	LogOut,
 } from "lucide";
 
 export function initIcons(
@@ -86,8 +88,10 @@ export function initIcons(
 			SquarePen,
 			BookOpenText,
 			Check,
+			CircleAlert,
 			Clock,
 			BarChart3,
+			LogOut,
 		},
 	});
 }
