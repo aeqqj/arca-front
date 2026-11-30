@@ -38,6 +38,7 @@ import {
 	SquarePen,
 	BookOpenText,
 	Check,
+	CircleAlert,
 	Clock,
 	BarChart3,
 } from "lucide";
@@ -86,6 +87,7 @@ export function initIcons(
 			SquarePen,
 			BookOpenText,
 			Check,
+			CircleAlert,
 			Clock,
 			BarChart3,
 		},

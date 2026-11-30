@@ -59,6 +59,25 @@
 }
 
 @layer components {
+	.toast-stack {
+		@apply pointer-events-none fixed inset-x-4 z-50 flex flex-col items-end gap-2 sm:inset-x-6;
+		bottom: max(1rem, env(safe-area-inset-bottom));
+	}
+	.toast {
+		@apply pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-md border border-border bg-bg3 py-2 pr-2 pl-3 text-fg1 shadow-lg shadow-black/30;
+	}
+	.toast-icon {
+		@apply grid size-7 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-good;
+	}
+	.toast[data-tone="error"] .toast-icon {
+		@apply text-bad;
+	}
+	.toast-message {
+		@apply min-w-0 flex-1 py-1 text-sm leading-5 [overflow-wrap:anywhere];
+	}
+	.toast-dismiss {
+		@apply grid size-10 shrink-0 place-items-center rounded-xs text-fg4 hover:bg-bg5 hover:text-fg1 sm:size-8;
+	}
 	.auth-input {
 		@apply bg-bg2 px-5 py-3.5 border border-border rounded-xs text-sm text-fg-placeholder transition-colors focus:border-fg5/60 hover:bg-bg3/60;
 	}
