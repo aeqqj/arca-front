@@ -78,6 +78,29 @@
 	.toast-dismiss {
 		@apply grid size-10 shrink-0 place-items-center rounded-xs text-fg4 hover:bg-bg5 hover:text-fg1 sm:size-8;
 	}
+	.community-shell {
+		@apply flex min-h-0 flex-1 flex-col lg:flex-row;
+	}
+	.community-scroll {
+		@apply min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8;
+	}
+	.course-rail {
+		@apply shrink-0 border-b border-border px-4 py-2 lg:w-64 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-6 xl:w-68 2xl:w-72;
+	}
+	.course-rail [data-course-status]:empty {
+		display: none;
+	}
+	.feed-layout {
+		@apply mx-auto grid w-full max-w-2xl gap-6 xl:max-w-[70rem];
+	}
+	@media (min-width: 80rem) {
+		.feed-layout {
+			grid-template-columns: minmax(0, 1fr) clamp(21rem, 25vw, 23rem);
+		}
+	}
+	.feed-rail {
+		@apply flex min-w-0 flex-col gap-4 self-start [overflow-wrap:anywhere];
+	}
 	.auth-input {
 		@apply bg-bg2 px-5 py-3.5 border border-border rounded-xs text-sm text-fg-placeholder transition-colors focus:border-fg5/60 hover:bg-bg3/60;
 	}

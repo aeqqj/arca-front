@@ -1,24 +1,28 @@
-type SortValue = string;
+type SortChangeHandler = (control: "relevance" | "date", value: string) => void;
 
-const dropdownConfig: Record<string, (value: SortValue) => void> = {
-	relevance: (value) => console.log("relevance:", value),
-	date: (value) => console.log("date:", value),
-};
+let sortChangeHandler: SortChangeHandler | null = null;
 
-document.addEventListener("click", (e) => {
-	const target = e.target as HTMLElement;
+export function setSortChangeHandler(handler: SortChangeHandler | null) {
+	sortChangeHandler = handler;
+}
 
-	const trigger = target.closest("[id$='-trigger']");
+document.addEventListener("click", (event) => {
+	if (!(event.target instanceof Element)) return;
+	const target = event.target;
+
+	const trigger = target.closest<HTMLElement>("[id$='-trigger']");
 	if (trigger) {
 		const prefix = trigger.id.replace("-trigger", "");
 		const menu = document.getElementById(`${prefix}-menu`);
 
-		document.querySelectorAll("[id$='-menu']").forEach((m) => {
-			if (m !== menu) {
-				m.classList.add("hidden");
-				m.classList.remove("flex");
+		for (const item of document.querySelectorAll<HTMLElement>(
+			"[id$='-menu']",
+		)) {
+			if (item !== menu) {
+				item.classList.add("hidden");
+				item.classList.remove("flex");
 			}
-		});
+		}
 
 		menu?.classList.toggle("hidden");
 		menu?.classList.toggle("flex");
@@ -27,21 +31,25 @@ document.addEventListener("click", (e) => {
 
 	const option = target.closest<HTMLButtonElement>("button[data-value]");
 	if (option) {
-		const menu = option.closest("[id$='-menu']") as HTMLElement | null;
+		const menu = option.closest<HTMLElement>("[id$='-menu']");
 		if (!menu) return;
 		const prefix = menu.id.replace("-menu", "");
 		const label = document.getElementById(`${prefix}-label`);
-		if (label) label.textContent = option.textContent;
+		if (label) label.textContent = option.textContent ?? "";
 		menu.classList.add("hidden");
 		menu.classList.remove("flex");
-		dropdownConfig[prefix]?.(option.dataset.value ?? "");
+		if (prefix === "relevance" || prefix === "date") {
+			sortChangeHandler?.(prefix, option.dataset.value ?? "");
+		}
 		return;
 	}
 
-	document.querySelectorAll("[id$='-menu']").forEach((menu) => {
+	for (const menu of document.querySelectorAll<HTMLElement>(
+		"[id$='-menu']",
+	)) {
 		menu.classList.add("hidden");
 		menu.classList.remove("flex");
-	});
+	}
 });
 
 export function relevanceSort(): string {
@@ -60,9 +68,6 @@ export function relevanceSort(): string {
 			>
 				<button class="select-button" data-value="relevant">
 					Relevant
-				</button>
-				<button class="select-button" data-value="trending">
-					Trending
 				</button>
 				<button class="select-button" data-value="top">Top</button>
 			</div>
