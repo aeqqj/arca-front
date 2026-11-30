@@ -1,3 +1,5 @@
+import { escapeHtml } from "../../admin-ui.ts";
+import { sortHeader } from "./sortHeader.ts";
 import { tableEmptyRow } from "./tableEmptyRow.ts";
 
 export interface Course {
@@ -13,16 +15,6 @@ export interface CourseSortConfig {
 	direction: "asc" | "desc";
 }
 
-function sortIndicator(field: string, sort: CourseSortConfig): string {
-	if (sort.field === field && sort.direction === "asc") {
-		return '<i data-lucide="arrow-up" class="w-3 h-3 ml-1 inline"></i>';
-	}
-	if (sort.field === field && sort.direction === "desc") {
-		return '<i data-lucide="arrow-down" class="w-3 h-3 ml-1 inline"></i>';
-	}
-	return "";
-}
-
 export function coursesTable(courses: Course[], sort: CourseSortConfig) {
 	return /* HTML */ `
 		<table class="data-table data-table--courses">
@@ -36,17 +28,11 @@ export function coursesTable(courses: Course[], sort: CourseSortConfig) {
 			</colgroup>
 			<thead>
 				<tr>
-					<th data-sort="id">ID${sortIndicator("id", sort)}</th>
-					<th data-sort="name">
-						Course${sortIndicator("name", sort)}
-					</th>
-					<th data-sort="code">Code${sortIndicator("code", sort)}</th>
-					<th data-sort="department">
-						Department${sortIndicator("department", sort)}
-					</th>
-					<th data-sort="created">
-						Created${sortIndicator("created", sort)}
-					</th>
+					${sortHeader("ID", "id", sort)}
+					${sortHeader("Course", "name", sort)}
+					${sortHeader("Code", "code", sort)}
+					${sortHeader("Department", "department", sort)}
+					${sortHeader("Created", "created", sort)}
 					<th class="text-right">Actions</th>
 				</tr>
 			</thead>
@@ -57,13 +43,13 @@ export function coursesTable(courses: Course[], sort: CourseSortConfig) {
 							.map(
 								(course) => `
                 <tr>
-                    <td class="text-fg4 truncate">${course.id}</td>
-                    <td class="text-fg2 truncate">${course.name}</td>
-                    <td class="text-fg3 truncate">${course.code}</td>
-                    <td class="text-fg3 truncate">${course.department}</td>
-                    <td class="text-fg4 truncate">${course.created}</td>
+                    <td class="text-fg4 truncate">${escapeHtml(course.id)}</td>
+                    <td class="text-fg2 truncate">${escapeHtml(course.name)}</td>
+                    <td class="text-fg3 truncate">${escapeHtml(course.code)}</td>
+                    <td class="text-fg3 truncate">${escapeHtml(course.department)}</td>
+                    <td class="text-fg4 truncate">${escapeHtml(course.created)}</td>
                     <td class="text-right">
-                        <button class="data-table-action">
+                        <button type="button" class="data-table-action" data-manage="${escapeHtml(course.id)}" aria-label="Manage course ${escapeHtml(course.id)}">
                             <i data-lucide="ellipsis" class="w-3 h-3"></i>
                         </button>
                     </td>
@@ -80,9 +66,9 @@ export function bindCourseTableSort(
 	onSort: (field: string) => void,
 	root: ParentNode = document,
 ) {
-	root.querySelectorAll("[data-sort]").forEach((el) => {
+	root.querySelectorAll("[data-sort] button").forEach((el) => {
 		el.addEventListener("click", () => {
-			onSort(el.getAttribute("data-sort")!);
+			onSort(el.closest("[data-sort]")!.getAttribute("data-sort")!);
 		});
 	});
 }
