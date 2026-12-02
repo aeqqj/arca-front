@@ -47,6 +47,12 @@ import {
 	Clock,
 	BarChart3,
 	LogOut,
+	Download,
+	RotateCw,
+	RotateCcw,
+	Maximize2,
+	Keyboard,
+	Trash2,
 } from "lucide";
 
 export function initIcons(
@@ -102,6 +108,12 @@ export function initIcons(
 			Clock,
 			BarChart3,
 			LogOut,
+			Download,
+			RotateCw,
+			RotateCcw,
+			Maximize2,
+			Keyboard,
+			Trash2,
 		},
 	});
 }

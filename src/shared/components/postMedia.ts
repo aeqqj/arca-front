@@ -3,6 +3,7 @@ import { api, apiUrl } from "../../core/api/api.ts";
 import { FILE } from "../../core/api/endpoints.ts";
 import { isImageFileName } from "../../features/post/post-contract.ts";
 import { extractYoutubeId } from "./link.ts";
+import { openImageLightbox } from "./imageLightbox.ts";
 import {
 	animateSpring,
 	SPRING_PRESETS,
@@ -229,18 +230,34 @@ export function createImageCarousel(
 	wrapper.className =
 		"group/carousel relative w-full overflow-hidden rounded-xs border border-border bg-bg1";
 
-	const makeImg = (item: CarouselImageItem, isFirst: boolean, onFirstLoad?: (w: number, h: number) => void) => {
+	const makeImg = (
+		item: CarouselImageItem,
+		index: number,
+		onFirstLoad?: (w: number, h: number) => void,
+	) => {
 		const slide = document.createElement("div");
 		slide.className =
 			"flex h-full w-full shrink-0 snap-center items-center justify-center bg-bg1";
 		const img = document.createElement("img");
 		img.alt = item.alt;
-		img.loading = isFirst ? "eager" : "lazy";
+		img.loading = index === 0 ? "eager" : "lazy";
 		img.draggable = false;
-		img.className = "max-h-full max-w-full select-none object-contain";
+		img.className =
+			"max-h-full max-w-full cursor-zoom-in select-none object-contain";
+		img.addEventListener("click", (event) => {
+			if (dragged) return;
+			event.preventDefault();
+			event.stopPropagation();
+			openImageLightbox(items, index);
+		});
 		img.addEventListener("load", () => {
 			img.classList.add("arca-focus-media");
-			if (isFirst && onFirstLoad && img.naturalWidth > 0 && img.naturalHeight > 0) {
+			if (
+				index === 0 &&
+				onFirstLoad &&
+				img.naturalWidth > 0 &&
+				img.naturalHeight > 0
+			) {
 				onFirstLoad(img.naturalWidth, img.naturalHeight);
 			}
 		});
@@ -262,11 +279,15 @@ export function createImageCarousel(
 		return slide;
 	};
 
+	let dragged = false;
+
 	if (items.length <= 1) {
 		if (items[0]) {
-			const single = makeImg(items[0], true);
+			const single = makeImg(items[0], 0);
 			const singleImg = single.querySelector("img");
-			if (singleImg) singleImg.className = "max-h-[75vh] w-full select-none object-contain";
+			if (singleImg)
+				singleImg.className =
+					"max-h-[75vh] w-full cursor-zoom-in select-none object-contain";
 			wrapper.append(single);
 		}
 		return wrapper;
@@ -278,7 +299,7 @@ export function createImageCarousel(
 	track.style.aspectRatio = "16 / 9";
 	items.forEach((item, index) =>
 		track.append(
-			makeImg(item, index === 0, (w, h) => {
+			makeImg(item, index, (w, h) => {
 				track.style.aspectRatio = `${w} / ${h}`;
 			}),
 		),
@@ -387,7 +408,6 @@ export function createImageCarousel(
 	);
 
 	// Mouse click-and-drag support
-	let dragged = false;
 	track.addEventListener("pointerdown", (event) => {
 		if (event.pointerType !== "mouse" || event.button !== 0) return;
 		activeSpring?.cancel();
@@ -449,7 +469,12 @@ export function createImageCarousel(
 export function buildInlinePostMedia(
 	links: { url: string; label?: string | null }[] | undefined,
 	files:
-		| { id: number; fileName: string; fileType?: string; fileSize?: number }[]
+		| {
+				id: number;
+				fileName: string;
+				fileType?: string;
+				fileSize?: number;
+		  }[]
 		| undefined,
 	postHrefUrl: string,
 ): HTMLElement[] {
@@ -462,7 +487,9 @@ export function buildInlinePostMedia(
 		if (!url) continue;
 		const youtubeId = extractYoutubeId(url.href);
 		if (youtubeId) {
-			embeds.push(createYoutubeEmbedCard(youtubeId, item.label, url.href));
+			embeds.push(
+				createYoutubeEmbedCard(youtubeId, item.label, url.href),
+			);
 		} else {
 			cards.push(createLinkCard(url, item.label));
 		}

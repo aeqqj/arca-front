@@ -46,7 +46,11 @@ export function openImageCropModal(
 						aria-label="Close crop dialog"
 						class="grid size-8 shrink-0 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1"
 					>
-						<i data-lucide="x" class="size-4" aria-hidden="true"></i>
+						<i
+							data-lucide="x"
+							class="size-4"
+							aria-hidden="true"
+						></i>
 					</button>
 				</header>
 
@@ -64,26 +68,44 @@ export function openImageCropModal(
 						<div
 							data-crop-frame
 							aria-hidden="true"
-							class="pointer-events-none relative z-10 rounded-xs border border-white/80 ${isSquare ? "size-52 sm:size-60" : "w-[88%]"}"
+							class="pointer-events-none relative z-10 rounded-xs border border-white/80 ${isSquare
+								? "size-52 sm:size-60"
+								: "w-[88%]"}"
 							style="aspect-ratio: ${options.aspect}; box-shadow: 0 0 0 9999px rgba(7, 7, 8, 0.72);"
 						>
 							<div
 								class="absolute inset-0 grid grid-cols-3 grid-rows-3"
 							>
-								<span class="border-r border-b border-white/20"></span>
-								<span class="border-r border-b border-white/20"></span>
+								<span
+									class="border-r border-b border-white/20"
+								></span>
+								<span
+									class="border-r border-b border-white/20"
+								></span>
 								<span class="border-b border-white/20"></span>
-								<span class="border-r border-b border-white/20"></span>
-								<span class="border-r border-b border-white/20"></span>
+								<span
+									class="border-r border-b border-white/20"
+								></span>
+								<span
+									class="border-r border-b border-white/20"
+								></span>
 								<span class="border-b border-white/20"></span>
 								<span class="border-r border-white/20"></span>
 								<span class="border-r border-white/20"></span>
 								<span></span>
 							</div>
-							<span class="absolute -top-px -left-px size-3 border-t-2 border-l-2 border-white"></span>
-							<span class="absolute -top-px -right-px size-3 border-t-2 border-r-2 border-white"></span>
-							<span class="absolute -bottom-px -left-px size-3 border-b-2 border-l-2 border-white"></span>
-							<span class="absolute -right-px -bottom-px size-3 border-r-2 border-b-2 border-white"></span>
+							<span
+								class="absolute -top-px -left-px size-3 border-t-2 border-l-2 border-white"
+							></span>
+							<span
+								class="absolute -top-px -right-px size-3 border-t-2 border-r-2 border-white"
+							></span>
+							<span
+								class="absolute -bottom-px -left-px size-3 border-b-2 border-l-2 border-white"
+							></span>
+							<span
+								class="absolute -right-px -bottom-px size-3 border-r-2 border-b-2 border-white"
+							></span>
 						</div>
 					</div>
 
@@ -120,6 +142,28 @@ export function openImageCropModal(
 							class="w-10 text-right font-mono text-xs tabular-nums text-fg4"
 							>1.0×</span
 						>
+						<button
+							type="button"
+							data-crop-rotate
+							aria-label="Rotate 90 degrees clockwise"
+							title="Rotate 90°"
+							class="grid size-7 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+						>
+							<i
+								data-lucide="rotate-cw"
+								class="size-3.5"
+								aria-hidden="true"
+							></i>
+						</button>
+						<button
+							type="button"
+							data-crop-reset
+							aria-label="Reset crop"
+							title="Reset (or double-click image)"
+							class="inline-flex h-7 shrink-0 items-center justify-center rounded-xs border border-border bg-bg2 px-2 text-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1"
+						>
+							Reset
+						</button>
 					</div>
 
 					<div
@@ -144,7 +188,8 @@ export function openImageCropModal(
 			</div>
 		`;
 
-		dialog.querySelector("#image-crop-heading")!.textContent = options.title;
+		dialog.querySelector("#image-crop-heading")!.textContent =
+			options.title;
 		document.body.append(dialog);
 		initIcons(dialog);
 		dialog.showModal();
@@ -160,6 +205,10 @@ export function openImageCropModal(
 		const zoomInBtn = dialog.querySelector<HTMLButtonElement>(
 			"[data-crop-zoom-in]",
 		)!;
+		const rotateBtn =
+			dialog.querySelector<HTMLButtonElement>("[data-crop-rotate]")!;
+		const resetBtn =
+			dialog.querySelector<HTMLButtonElement>("[data-crop-reset]")!;
 		const zoomLabel = dialog.querySelector<HTMLElement>(
 			"[data-crop-zoom-value]",
 		)!;
@@ -170,11 +219,23 @@ export function openImageCropModal(
 		let baseScale = 1;
 		let zoom = 1;
 		let targetZoom = 1;
+		let rotation = 0;
 		let zoomSpring: SpringHandle | null = null;
 		let offsetX = 0;
 		let offsetY = 0;
 		let natW = 0;
 		let natH = 0;
+
+		const effectiveDims = () =>
+			rotation % 180 === 0 ? { w: natW, h: natH } : { w: natH, h: natW };
+
+		const recomputeBaseScale = () => {
+			const fw = frame.clientWidth || 240;
+			const fh = frame.clientHeight || 240;
+			const { w, h } = effectiveDims();
+			if (!w || !h) return;
+			baseScale = Math.max(fw / w, fh / h);
+		};
 
 		const finish = (result: File | null) => {
 			if (settled) return;
@@ -189,8 +250,9 @@ export function openImageCropModal(
 		const clampOffsets = () => {
 			const fw = frame.clientWidth;
 			const fh = frame.clientHeight;
-			const dispW = natW * baseScale * zoom;
-			const dispH = natH * baseScale * zoom;
+			const { w, h } = effectiveDims();
+			const dispW = w * baseScale * zoom;
+			const dispH = h * baseScale * zoom;
 			const maxX = Math.max(0, (dispW - fw) / 2);
 			const maxY = Math.max(0, (dispH - fh) / 2);
 			offsetX = Math.max(-maxX, Math.min(maxX, offsetX));
@@ -204,7 +266,7 @@ export function openImageCropModal(
 			const dispH = natH * baseScale * zoom;
 			img.style.width = `${dispW}px`;
 			img.style.height = `${dispH}px`;
-			img.style.transform = `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px))`;
+			img.style.transform = `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px)) rotate(${rotation}deg)`;
 			zoomInput.value = zoom.toFixed(2);
 			zoomLabel.textContent = `${zoom.toFixed(1)}×`;
 		};
@@ -234,17 +296,21 @@ export function openImageCropModal(
 			});
 		};
 
-		img.addEventListener("load", () => {
-			natW = img.naturalWidth;
-			natH = img.naturalHeight;
-			const fw = frame.clientWidth || 240;
-			const fh = frame.clientHeight || 240;
-			baseScale = Math.max(fw / natW, fh / natH);
+		const resetCrop = () => {
+			zoomSpring?.cancel();
+			rotation = 0;
+			recomputeBaseScale();
 			zoom = 1;
 			targetZoom = 1;
 			offsetX = 0;
 			offsetY = 0;
 			renderTransform();
+		};
+
+		img.addEventListener("load", () => {
+			natW = img.naturalWidth;
+			natH = img.naturalHeight;
+			resetCrop();
 		});
 		img.addEventListener("error", () => finish(null));
 		img.src = objectUrl;
@@ -261,6 +327,14 @@ export function openImageCropModal(
 		zoomInBtn.addEventListener("click", () =>
 			animateZoomTo(targetZoom + 0.25),
 		);
+		rotateBtn.addEventListener("click", () => {
+			zoomSpring?.cancel();
+			rotation = (rotation + 90) % 360;
+			recomputeBaseScale();
+			renderTransform();
+		});
+		resetBtn.addEventListener("click", resetCrop);
+		stage.addEventListener("dblclick", resetCrop);
 
 		stage.addEventListener(
 			"wheel",
@@ -301,7 +375,9 @@ export function openImageCropModal(
 
 		dialog
 			.querySelectorAll<HTMLButtonElement>("[data-crop-cancel]")
-			.forEach((btn) => btn.addEventListener("click", () => finish(null)));
+			.forEach((btn) =>
+				btn.addEventListener("click", () => finish(null)),
+			);
 		dialog.addEventListener("cancel", (event) => {
 			event.preventDefault();
 			finish(null);
@@ -316,18 +392,11 @@ export function openImageCropModal(
 				return;
 			}
 			applyBtn.disabled = true;
-			const fw = frame.clientWidth;
-			const fh = frame.clientHeight;
+			const fw = frame.clientWidth || 240;
 			const scale = baseScale * zoom;
 			const dispW = natW * scale;
 			const dispH = natH * scale;
-			const imgLeft = fw / 2 - dispW / 2 + offsetX;
-			const imgTop = fh / 2 - dispH / 2 + offsetY;
-
-			const sx = Math.max(0, -imgLeft / scale);
-			const sy = Math.max(0, -imgTop / scale);
-			const sw = Math.min(natW - sx, fw / scale);
-			const sh = Math.min(natH - sy, fh / scale);
+			const k = options.outputWidth / fw;
 
 			const canvas = document.createElement("canvas");
 			canvas.width = options.outputWidth;
@@ -339,17 +408,20 @@ export function openImageCropModal(
 			}
 			ctx.imageSmoothingEnabled = true;
 			ctx.imageSmoothingQuality = "high";
+			ctx.save();
+			ctx.translate(
+				options.outputWidth / 2 + offsetX * k,
+				options.outputHeight / 2 + offsetY * k,
+			);
+			ctx.rotate((rotation * Math.PI) / 180);
 			ctx.drawImage(
 				img,
-				sx,
-				sy,
-				sw,
-				sh,
-				0,
-				0,
-				options.outputWidth,
-				options.outputHeight,
+				(-dispW * k) / 2,
+				(-dispH * k) / 2,
+				dispW * k,
+				dispH * k,
 			);
+			ctx.restore();
 
 			const outType =
 				file.type === "image/png" || file.type === "image/webp"
