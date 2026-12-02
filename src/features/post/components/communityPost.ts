@@ -1,5 +1,7 @@
 import { api } from "../../../core/api/api.ts";
 import { VOTE } from "../../../core/api/endpoints.ts";
+import { getSessionUser } from "../../../core/auth/session.ts";
+import { openAuthPromptModal } from "../../../shared/components/authPromptModal.ts";
 import { buildInlinePostMedia } from "../../../shared/components/postMedia.ts";
 import { openSaveToVaultModal } from "../../../shared/components/saveToVaultModal.ts";
 import { showToast } from "../../../shared/components/toast.ts";
@@ -26,6 +28,7 @@ export type CommunityPost = {
 	firstName?: string;
 	lastName?: string;
 	postTag?: string | null;
+	isAnnouncement?: boolean;
 	subjects?: { id: number; name: string }[];
 	createdAt?: string;
 	updatedAt?: string;
@@ -335,11 +338,24 @@ export function createPostCard(
 		footer.append(leftActions);
 	}
 
+	const isAnnouncementPost =
+		Boolean(post.isAnnouncement) ||
+		post.postTag?.toUpperCase() === "ANNOUNCEMENT";
 	const tags = post.subjects?.map(({ name }) => name).filter(Boolean);
-	const labels = tags?.length ? tags : post.postTag ? [post.postTag] : [];
-	if (labels.length) {
+	const rawLabels = tags?.length ? tags : post.postTag ? [post.postTag] : [];
+	const labels = rawLabels.filter(
+		(l) => l.toUpperCase() !== "ANNOUNCEMENT",
+	);
+	if (isAnnouncementPost || labels.length) {
 		const group = document.createElement("div");
-		group.className = "flex min-w-0 flex-wrap gap-1.5";
+		group.className = "flex min-w-0 flex-wrap items-center gap-1.5";
+		if (isAnnouncementPost) {
+			const badge = document.createElement("span");
+			badge.className =
+				"inline-flex items-center gap-1 rounded-xs border border-fg-link/35 bg-fg-link/12 px-2 py-0.5 text-xs font-medium text-fg-link";
+			badge.innerHTML = `<i data-lucide="pin" class="size-3 shrink-0" aria-hidden="true"></i><span>Announcement</span>`;
+			group.append(badge);
+		}
 		for (const label of labels) {
 			const tag = document.createElement("span");
 			tag.className = courseBadgeClass(label);
@@ -415,6 +431,10 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 	render();
 
 	const handleVote = async (type: VoteType) => {
+		if (!getSessionUser()) {
+			openAuthPromptModal("vote on posts");
+			return;
+		}
 		if (busy) return;
 		busy = true;
 		render();
@@ -496,6 +516,10 @@ function createFeedSaveButton(post: CommunityPost): HTMLButtonElement {
 	button.innerHTML = `<i data-lucide="bookmark" class="size-4" aria-hidden="true"></i>`;
 
 	button.addEventListener("click", () => {
+		if (!getSessionUser()) {
+			openAuthPromptModal("save posts to your vault");
+			return;
+		}
 		if (post.id <= 0) return;
 		void openSaveToVaultModal(post.id, {
 			onChanged(saved) {
@@ -554,6 +578,10 @@ function createCardMenu(post: CommunityPost): HTMLElement {
 	saveBtn.textContent = "Save post";
 	saveBtn.addEventListener("click", () => {
 		closeCardMenus();
+		if (!getSessionUser()) {
+			openAuthPromptModal("save posts to your vault");
+			return;
+		}
 		if (post.id > 0) void openSaveToVaultModal(post.id);
 	});
 

@@ -288,13 +288,15 @@ function renderCourseSummary() {
 	const summary = document.getElementById("selected-course");
 	if (!summary) return;
 
-	if (isAnnouncement && isAdmin(getSessionUser())) {
-		if (button) button.textContent = "Announcement";
-		summary.textContent = "Announcement · Admin post visible to all students.";
-		return;
-	}
-
+	const canAnnounce = isAnnouncement && isAdmin(getSessionUser());
 	if (!selectedSubject || selectedDepartmentId === null) {
+		if (canAnnounce) {
+			if (button) button.textContent = "Announcement";
+			summary.textContent = selectedSubject
+				? "Announcement · Choose a department for this course."
+				: "Announcement · Optionally pick a course as well.";
+			return;
+		}
 		if (button) button.textContent = "Pick a course";
 		summary.textContent = selectedSubject
 			? "Choose a department for this course."
@@ -302,17 +304,23 @@ function renderCourseSummary() {
 		return;
 	}
 
+	const courseLabel = selectedSubject.code
+		? `${selectedSubject.code} · ${selectedSubject.name}`
+		: selectedSubject.name;
 	if (button) {
-		button.textContent = selectedSubject.code
-			? `${selectedSubject.code} · ${selectedSubject.name}`
-			: selectedSubject.name;
+		button.textContent = canAnnounce
+			? `Announcement · ${courseLabel}`
+			: courseLabel;
 	}
 	const department = selectedSubject.departments?.find(
 		(item) => item.id === selectedDepartmentId,
 	);
-	summary.textContent = department
+	const baseSummary = department
 		? `${selectedSubject.name} · ${department.name}`
 		: selectedSubject.name;
+	summary.textContent = canAnnounce
+		? `Announcement · ${baseSummary}`
+		: baseSummary;
 }
 
 function renderSubjectOptions(filterQuery = "") {
@@ -1287,9 +1295,9 @@ async function handlePost() {
 			title,
 			content: getEditorHtmlContent(),
 			department_id: fallbackDepartmentId,
-			post_tag: canAnnounce
-				? "ANNOUNCEMENT"
-				: String(selectedSubject!.id),
+			post_tag: selectedSubject
+				? String(selectedSubject.id)
+				: "ANNOUNCEMENT",
 			...(canAnnounce ? { is_announcement: true } : {}),
 			links: links.map((link) => ({
 				url: link.url,
@@ -1708,11 +1716,10 @@ export function CreatePostPage() {
 				createdAt: new Date().toISOString(),
 				upvoteCount: 1,
 				downvoteCount: 0,
-				subjects: isAnnouncement
-					? [{ id: 0, name: "Announcement" }]
-					: selectedSubject
-						? [{ id: selectedSubject.id, name: selectedSubject.name }]
-						: [],
+				isAnnouncement: isAnnouncement && isAdmin(getSessionUser()),
+				subjects: selectedSubject
+					? [{ id: selectedSubject.id, name: selectedSubject.name }]
+					: [],
 				links: links.map((item, index) => ({
 					url: item.url,
 					label: item.label || null,
@@ -1795,20 +1802,16 @@ export function CreatePostPage() {
 			"[data-pick-announcement]",
 		);
 		if (announcementBtn && isAdmin(getSessionUser())) {
-			isAnnouncement = true;
-			selectedSubject = null;
-			selectedDepartmentId = subjects[0]?.departments[0]?.id ?? null;
+			isAnnouncement = !isAnnouncement;
 			renderSubjectOptions(courseSearch?.value ?? "");
 			updateCourseDialog();
 			setStatus("");
-			dialog?.close();
 			return;
 		}
 		const btn = (event.target as Element).closest<HTMLButtonElement>(
 			"[data-pick-subject]",
 		);
 		if (!btn) return;
-		isAnnouncement = false;
 		const subjectId = Number(btn.dataset.pickSubject);
 		selectedSubject =
 			subjects.find((subject) => subject.id === subjectId) ?? null;

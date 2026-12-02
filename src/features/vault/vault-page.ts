@@ -48,27 +48,25 @@ export function VaultPage() {
 					</div>
 				</aside>
 				<div class="community-scroll text-fg1">
-					<div class="feed-layout">
-						<main class="flex min-w-0 flex-col gap-4">
-							<div
-								class="flex flex-wrap items-baseline justify-between gap-2"
-							>
-								<h1 class="text-lg font-semibold text-fg1">
-									Saved
-								</h1>
-								<p
-									data-vault-summary
-									class="text-xs text-fg4"
-								></p>
-							</div>
-							<section
-								aria-label="Saved posts"
-								data-vault-list
-								class="flex flex-col gap-4"
-							></section>
-						</main>
+					<div class="feed-layout gap-x-6 gap-y-4">
+						<div
+							class="flex flex-wrap items-baseline justify-between gap-2 xl:col-start-1 xl:row-start-1"
+						>
+							<h1 class="text-lg font-semibold text-fg1">
+								Saved
+							</h1>
+							<p
+								data-vault-summary
+								class="text-xs text-fg4"
+							></p>
+						</div>
+						<main
+							aria-label="Saved posts"
+							data-vault-list
+							class="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-2"
+						></main>
 						<aside
-							class="feed-rail"
+							class="feed-rail xl:col-start-2 xl:row-start-2"
 							aria-label="Announcements and trending"
 						>
 							${announcements()} ${trending()}

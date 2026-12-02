@@ -101,6 +101,7 @@ export function normalizePost(value: unknown): CommunityPost {
 		firstName: text(row, "first_name", "firstName"),
 		lastName: text(row, "last_name", "lastName"),
 		postTag: text(row, "post_tag", "postTag") ?? null,
+		isAnnouncement: boolean(row, "is_announcement", "isAnnouncement"),
 		createdAt: text(row, "created_at", "createdAt"),
 		updatedAt: text(row, "updated_at", "updatedAt"),
 		upvoteCount: number(row, "upvote_count", "upvoteCount"),

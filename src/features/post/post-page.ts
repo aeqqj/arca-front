@@ -332,11 +332,24 @@ function createSinglePostArticle(post: CommunityPost) {
 
 	article.append(headerRow, title);
 
+	const isAnnouncementPost =
+		Boolean(post.isAnnouncement) ||
+		post.postTag?.toUpperCase() === "ANNOUNCEMENT";
 	const tags = post.subjects?.map(({ name }) => name).filter(Boolean);
-	const labels = tags?.length ? tags : post.postTag ? [post.postTag] : [];
-	if (labels.length) {
+	const rawLabels = tags?.length ? tags : post.postTag ? [post.postTag] : [];
+	const labels = rawLabels.filter(
+		(l) => l.toUpperCase() !== "ANNOUNCEMENT",
+	);
+	if (isAnnouncementPost || labels.length) {
 		const group = document.createElement("div");
-		group.className = "flex min-w-0 flex-wrap gap-2 text-sm";
+		group.className = "flex min-w-0 flex-wrap items-center gap-2 text-sm";
+		if (isAnnouncementPost) {
+			const badge = document.createElement("span");
+			badge.className =
+				"inline-flex items-center gap-1.5 rounded-xs border border-fg-link/35 bg-fg-link/12 px-2.5 py-0.5 text-xs font-medium text-fg-link";
+			badge.innerHTML = `<i data-lucide="pin" class="size-3.5 shrink-0" aria-hidden="true"></i><span>Announcement</span>`;
+			group.append(badge);
+		}
 		for (const label of labels) {
 			const tag = document.createElement("span");
 			tag.className = courseBadgeClass(label);
