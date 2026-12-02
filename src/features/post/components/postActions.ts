@@ -1,9 +1,6 @@
 import { api } from "../../../core/api/api.ts";
 import { POST, VAULT, VOTE } from "../../../core/api/endpoints.ts";
-import {
-	normalizePost,
-	normalizePosts,
-} from "../../../core/api/normalizers.ts";
+import { normalizePost } from "../../../core/api/normalizers.ts";
 import { getCurrentUser, isAdmin } from "../../../core/auth/session.ts";
 import { openAuthPromptModal } from "../../../shared/components/authPromptModal.ts";
 import { showToast } from "../../../shared/components/toast.ts";
@@ -11,10 +8,7 @@ import { openSaveToVaultModal } from "../../../shared/components/saveToVaultModa
 import { initIcons } from "../../../shared/icons.ts";
 import { SPRING_PRESETS, springPop } from "../../../shared/utils/spring.ts";
 import { applyVoteChange, readVote, type VoteType } from "../post-contract.ts";
-import {
-	postHref,
-	type CommunityPost,
-} from "./communityPost.ts";
+import type { CommunityPost } from "./communityPost.ts";
 import { createPostEdit } from "./postEdit.ts";
 
 export interface PostActionSlots {
@@ -89,19 +83,11 @@ export async function mountPostActions(
 		addSaveControl(rail, statusSlot, post.id);
 		initIcons(rail);
 
-		const refreshHistory = addHistory(detail, post);
 		if (
 			(post.userId !== undefined && post.userId === user.id) ||
 			isAdmin(user)
 		) {
-			addManagement(
-				manageSlot,
-				statusSlot,
-				detail,
-				post,
-				refreshHistory,
-				onDelete,
-			);
+			addManagement(manageSlot, statusSlot, detail, post, onDelete);
 		}
 	}
 
@@ -326,71 +312,96 @@ function addSaveControl(
 	void load();
 }
 
-function addHistory(detail: HTMLElement, post: CommunityPost) {
-	const { id: currentRowId, postId } = post;
-	if (!postId) return () => {};
-	const history = document.createElement("details");
-	history.className =
-		"rounded-xs border border-border bg-bg2 p-4 text-sm sm:p-5";
-	const summary = document.createElement("summary");
-	summary.className =
-		"cursor-pointer rounded-xs font-semibold text-fg1 focus-visible:outline-fg-link";
-	summary.textContent = "Revision history";
-	const body = document.createElement("div");
-	body.className = "mt-3 text-fg3";
-	history.append(summary, body);
-	detail.append(history);
-	let request = 0;
+function openDeletePostModal(postTitle: string): Promise<boolean> {
+	return new Promise((resolve) => {
+		document.getElementById("arca-delete-post-dialog")?.remove();
+		const dialog = document.createElement("dialog");
+		dialog.id = "arca-delete-post-dialog";
+		dialog.setAttribute("aria-labelledby", "delete-post-heading");
+		dialog.className = "arca-modal w-[min(26rem,calc(100%-2rem))]";
+		dialog.innerHTML = /* HTML */ `
+			<div class="flex flex-col">
+				<header
+					class="flex items-start justify-between gap-4 border-b border-border px-5 py-4"
+				>
+					<div class="flex items-start gap-3">
+						<span
+							class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xs border border-bad/30 bg-bad/10 text-bad"
+							aria-hidden="true"
+						>
+							<i data-lucide="circle-alert" class="size-4"></i>
+						</span>
+						<div class="min-w-0">
+							<h2
+								id="delete-post-heading"
+								class="text-base font-semibold tracking-tight text-fg1"
+							>
+								Delete post?
+							</h2>
+							<p
+								data-delete-post-copy
+								class="mt-1 text-xs leading-relaxed text-fg4"
+							></p>
+						</div>
+					</div>
+					<button
+						type="button"
+						data-delete-cancel
+						aria-label="Cancel"
+						class="grid size-8 shrink-0 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1"
+					>
+						<i data-lucide="x" class="size-4" aria-hidden="true"></i>
+					</button>
+				</header>
+				<div class="flex items-center justify-end gap-2 px-5 py-4">
+					<button
+						type="button"
+						data-delete-cancel
+						class="inline-flex min-h-9 items-center justify-center rounded-xs border border-border bg-bg2 px-4 text-xs font-medium text-fg2 transition-colors hover:bg-bg3 hover:text-fg1"
+					>
+						Cancel
+					</button>
+					<button
+						type="button"
+						data-delete-confirm
+						class="inline-flex min-h-9 items-center justify-center rounded-xs border border-bad/40 bg-bad/15 px-4 text-xs font-medium text-bad transition-colors hover:border-bad/60 hover:bg-bad/25"
+					>
+						Delete post
+					</button>
+				</div>
+			</div>
+		`;
+		dialog.querySelector("[data-delete-post-copy]")!.textContent =
+			`This will permanently delete “${postTitle || "Untitled post"}” and its attachments. This action cannot be undone.`;
 
-	async function load() {
-		const current = ++request;
-		const status = message("status");
-		status.textContent = "Loading revisions…";
-		body.replaceChildren(status);
-		try {
-			const rows: CommunityPost[] = normalizePosts(
-				await api.get<unknown>(POST.BY_HISTORY(String(postId))),
+		document.body.append(dialog);
+		initIcons(dialog);
+		dialog.showModal();
+
+		let settled = false;
+		const finish = (confirmed: boolean) => {
+			if (settled) return;
+			settled = true;
+			if (dialog.open) dialog.close();
+			dialog.remove();
+			resolve(confirmed);
+		};
+		dialog
+			.querySelectorAll("[data-delete-cancel]")
+			.forEach((btn) =>
+				btn.addEventListener("click", () => finish(false)),
 			);
-			if (!body.isConnected || current !== request) return;
-			const list = document.createElement("ul");
-			list.className = "space-y-2";
-			for (const row of rows.sort(
-				(a, b) => (b.version ?? 0) - (a.version ?? 0),
-			)) {
-				const item = document.createElement("li");
-				const title = `${row.version === undefined ? "Revision" : `Version ${row.version}`} · ${row.title || "Untitled post"}`;
-				item.className = "[overflow-wrap:anywhere]";
-				if (row.id === currentRowId) {
-					item.setAttribute("aria-current", "true");
-					item.textContent = `${title} (viewing)`;
-				} else {
-					const link = document.createElement("a");
-					link.className = "text-fg-link underline";
-					link.href = postHref(row.id);
-					link.textContent = title;
-					item.append(link);
-				}
-				if (row.status)
-					item.append(` · ${postStatusLabel(row.status)}`);
-				list.append(item);
-			}
-			if (rows.length) body.replaceChildren(list);
-			else status.textContent = "No revisions are available.";
-		} catch {
-			if (!body.isConnected || current !== request) return;
-			status.textContent = "Could not load revisions.";
-			const retry = inlineButton("Retry");
-			retry.addEventListener("click", () => void load());
-			body.append(retry);
-		}
-	}
-
-	history.addEventListener("toggle", () => {
-		if (history.open && history.isConnected) void load();
+		dialog
+			.querySelector("[data-delete-confirm]")
+			?.addEventListener("click", () => finish(true));
+		dialog.addEventListener("cancel", (event) => {
+			event.preventDefault();
+			finish(false);
+		});
+		dialog.addEventListener("click", (event) => {
+			if (event.target === dialog) finish(false);
+		});
 	});
-	return () => {
-		if (history.open && history.isConnected) void load();
-	};
 }
 
 function addManagement(
@@ -398,7 +409,6 @@ function addManagement(
 	statusSlot: HTMLElement,
 	detail: HTMLElement,
 	post: CommunityPost,
-	onRevision: () => void,
 	onDelete: () => void,
 ) {
 	const remove = inlineButton("Delete");
@@ -414,8 +424,14 @@ function addManagement(
 		const editPanel = createPostEdit(
 			post,
 			() => {
-				button.textContent = "View revision";
-				onRevision();
+				button.textContent = "Pending review";
+				button.disabled = true;
+				const badge = document.createElement("span");
+				badge.className =
+					"inline-flex items-center gap-1.5 rounded-xs border border-fg-link/30 bg-fg-link/10 px-2.5 py-1 text-xs font-medium text-fg-link";
+				badge.textContent =
+					"Edited · Submitted for review (pending approval)";
+				statusSlot.append(badge);
 			},
 			(busy) => {
 				remove.disabled = busy;
@@ -431,11 +447,9 @@ function addManagement(
 	manageSlot.append(remove);
 	statusSlot.append(error);
 	remove.addEventListener("click", async () => {
-		if (
-			remove.disabled ||
-			!window.confirm("Delete this post and all its revisions?")
-		)
-			return;
+		if (remove.disabled) return;
+		const confirmed = await openDeletePostModal(post.title || "");
+		if (!confirmed || !remove.isConnected) return;
 		remove.disabled = true;
 		if (edit) edit.disabled = true;
 		editor?.lock(true);
