@@ -110,7 +110,7 @@ export function renderFeed(path: "/" | "/search") {
 									class="flex flex-wrap items-center justify-between gap-3"
 								>
 									<h1 class="sr-only">Community feed</h1>
-									<div class="flex items-center gap-3">
+									<div class="flex items-center gap-2">
 										<label for="feed-sort" class="sr-only"
 											>Sort posts</label
 										>
@@ -128,11 +128,11 @@ export function renderFeed(path: "/" | "/search") {
 												Top
 											</option>
 										</select>
-										<p
-											id="feed-query"
-											class="text-xs text-fg4 [overflow-wrap:anywhere]"
-										></p>
 									</div>
+									<p
+										id="feed-query"
+										class="ml-auto text-right text-xs text-fg4 [overflow-wrap:anywhere]"
+									></p>
 								</div>`}
 								<div
 									id="${isSearch
