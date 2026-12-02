@@ -214,7 +214,7 @@ export function initTopoBackground() {
 
 	const sync = () => {
 		const host = document.querySelector<HTMLElement>(
-			".community-scroll, .arca-auth-canvas",
+			".community-scroll, .arca-auth-canvas, .admin-page-content",
 		);
 		if (host) mountTopoOnHost(host);
 	};

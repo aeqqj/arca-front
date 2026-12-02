@@ -114,7 +114,8 @@
 		);
 	}
 	.community-scroll > :not(.arca-topo-wrap):not([data-page-watermark]),
-	.arca-auth-canvas > :not(.arca-topo-wrap):not([data-page-watermark]) {
+	.arca-auth-canvas > :not(.arca-topo-wrap):not([data-page-watermark]),
+	.admin-page-content > :not(.arca-topo-wrap):not([data-page-watermark]) {
 		position: relative;
 		z-index: 1;
 	}
@@ -454,7 +455,13 @@
 		@apply border-good/30 bg-good/5 text-good hover:border-good/50 hover:bg-good/15;
 	}
 	.admin-page-content {
-		@apply flex min-h-0 flex-1 flex-col overflow-auto px-4 py-5 sm:px-6 lg:px-8;
+		@apply relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-5 sm:px-6 lg:px-8;
+		background-color: var(--color-bg1);
+		background-image: radial-gradient(
+			ellipse 55% 48% at 100% 100%,
+			rgba(125, 211, 252, 0.07),
+			transparent 70%
+		);
 	}
 	.admin-content-stack {
 		@apply my-0;

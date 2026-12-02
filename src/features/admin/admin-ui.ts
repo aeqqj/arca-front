@@ -1,4 +1,5 @@
 import { initIcons } from "../../shared/icons.ts";
+import { pageWatermark } from "../../shared/components/pageWatermark.ts";
 import { pagination } from "./components/controls/pagination.ts";
 import { adminHeader } from "./components/layout/adminHeader.ts";
 import { adminSideBar } from "./components/layout/adminSideBar.ts";
@@ -47,7 +48,7 @@ export function mountAdmin(title: string, content: string): HTMLElement {
 		app,
 		`<div class="h-full flex">${adminSideBar()}
 		<div class="flex flex-col flex-1 min-w-0">${adminHeader(title)}
-		<main class="admin-page-content">${content}</main></div></div>`,
+		<main class="admin-page-content">${content}${pageWatermark(title.toUpperCase())}</main></div></div>`,
 	);
 	const root = app.querySelector("main")!;
 	initIcons(app);
