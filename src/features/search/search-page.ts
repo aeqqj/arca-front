@@ -64,8 +64,8 @@ export function renderFeed(path: "/" | "/search") {
 				<div class="community-shell">
 					${sideBar()}
 					<div class="community-scroll">
-						<div class="feed-layout">
-							<main class="flex min-w-0 flex-col gap-4">
+						<div class="feed-layout gap-x-6 gap-y-4">
+							<div class="min-w-0 xl:col-start-1 xl:row-start-1">
 								${isSearch
 									? `<div
 									class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4"
@@ -134,16 +134,16 @@ export function renderFeed(path: "/" | "/search") {
 										class="ml-auto text-right text-xs text-fg4 [overflow-wrap:anywhere]"
 									></p>
 								</div>`}
-								<div
-									id="${isSearch
-										? "search-results"
-										: "home-posts"}"
-									class="flex flex-col gap-3"
-									data-feed-results
-								></div>
-							</main>
+							</div>
+							<main
+								id="${isSearch
+									? "search-results"
+									: "home-posts"}"
+								class="flex min-w-0 flex-col gap-3 xl:col-start-1 xl:row-start-2"
+								data-feed-results
+							></main>
 							<aside
-								class="feed-rail"
+								class="feed-rail xl:col-start-2 xl:row-start-2"
 								aria-label="Announcements and trending"
 							>
 								${announcementModule.announcements()}
