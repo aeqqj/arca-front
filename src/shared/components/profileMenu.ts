@@ -1,6 +1,7 @@
 import { apiUrl } from "../../core/api/api.ts";
 import { getSessionUser, type SessionUser } from "../../core/auth/session.ts";
 import { escapeHtml } from "../utils/escapeHtml.ts";
+import { openAuthPromptModal } from "./authPromptModal.ts";
 
 let bound = false;
 
@@ -33,6 +34,10 @@ function ensureProfileMenuListeners() {
 			"[data-profile-menu-trigger]",
 		);
 		if (trigger) {
+			if (!getSessionUser()) {
+				openAuthPromptModal("access your profile and account");
+				return;
+			}
 			const menu = trigger.closest<HTMLElement>("[data-profile-menu]");
 			const panel = menu?.querySelector<HTMLElement>(
 				"[data-profile-menu-panel]",

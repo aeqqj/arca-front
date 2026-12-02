@@ -24,6 +24,7 @@ export interface Route {
 export const routes: Record<string, Route> = {
 	"/": {
 		page: HomePage,
+		access: "public",
 	},
 	"/profile": {
 		page: ProfilePage,
@@ -49,9 +50,11 @@ export const routes: Record<string, Route> = {
 	},
 	"/post-page": {
 		page: PostPage,
+		access: "public",
 	},
 	"/search": {
 		page: SearchPage,
+		access: "public",
 	},
 	"/saved": {
 		page: VaultPage,

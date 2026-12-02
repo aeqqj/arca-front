@@ -5,6 +5,7 @@ import {
 	normalizePosts,
 } from "../../../core/api/normalizers.ts";
 import { getCurrentUser, isAdmin } from "../../../core/auth/session.ts";
+import { openAuthPromptModal } from "../../../shared/components/authPromptModal.ts";
 import { showToast } from "../../../shared/components/toast.ts";
 import { openSaveToVaultModal } from "../../../shared/components/saveToVaultModal.ts";
 import { initIcons } from "../../../shared/icons.ts";
@@ -44,16 +45,42 @@ export async function mountPostActions(
 		statusSlot.replaceChildren();
 
 		if (!user) {
-			const status = message("status");
-			status.textContent =
-				"Could not verify your session for post actions.";
-			const retry = inlineButton("Retry");
-			statusSlot.append(status, retry);
-			retry.addEventListener("click", () => {
-				retry.disabled = true;
-				status.textContent = "Loading post actions…";
-				void loadSession(true);
-			});
+			const group = document.createElement("div");
+			group.className =
+				"flex flex-row items-center gap-1.5 rounded-xs border border-border bg-bg2 p-1.5 md:w-12 md:flex-col md:gap-2 md:py-2.5";
+			group.setAttribute("role", "group");
+			group.setAttribute("aria-label", "Vote on this revision");
+
+			const upvote = railIconButton("arrow-up", "Sign in to upvote");
+			const score = document.createElement("span");
+			score.className =
+				"min-w-8 text-center text-sm font-semibold tabular-nums text-fg2";
+			score.textContent = String(
+				(post.upvoteCount ?? 0) - (post.downvoteCount ?? 0),
+			);
+			const downvote = railIconButton(
+				"arrow-down",
+				"Sign in to downvote",
+			);
+			upvote.addEventListener("click", () =>
+				openAuthPromptModal("vote on posts"),
+			);
+			downvote.addEventListener("click", () =>
+				openAuthPromptModal("vote on posts"),
+			);
+			group.append(upvote, score, downvote);
+			rail.append(group);
+			addShareControl(rail);
+
+			const saveBtn = railStandaloneButton(
+				"bookmark",
+				"Sign in to save post",
+			);
+			saveBtn.addEventListener("click", () =>
+				openAuthPromptModal("save posts to your vault"),
+			);
+			rail.append(saveBtn);
+			initIcons(rail);
 			return;
 		}
 
