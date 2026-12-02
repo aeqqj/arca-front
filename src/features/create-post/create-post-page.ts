@@ -516,7 +516,7 @@ function renderLinksList() {
 			const removeButton = document.createElement("button");
 			removeButton.type = "button";
 			removeButton.className =
-				"group absolute -top-2 -right-2 z-20 flex h-5 w-5 items-center justify-center rounded-xs border border-border bg-bg5 transition-colors hover:border-white/20 hover:bg-bg4";
+				"group absolute -top-2 -right-2 z-20 flex h-5 w-5 items-center justify-center rounded-xs border border-border bg-bg5 text-bad/80 transition-colors hover:border-bad/40 hover:bg-bad/15 hover:text-bad";
 			removeButton.dataset.removeLink = String(index);
 			removeButton.setAttribute(
 				"aria-label",
@@ -525,7 +525,7 @@ function renderLinksList() {
 			removeButton.append(
 				createIcon(
 					"x",
-					"w-3.5 h-3.5 text-fg4 group-hover:text-fg1 pointer-events-none transition-colors",
+					"w-3.5 h-3.5 pointer-events-none",
 				),
 			);
 
@@ -598,13 +598,13 @@ function renderAttachmentsList() {
 			const removeButton = document.createElement("button");
 			removeButton.type = "button";
 			removeButton.className =
-				"group absolute -top-2 -right-2 z-20 flex h-5 w-5 items-center justify-center rounded-xs border border-border bg-bg5 transition-colors hover:border-white/20 hover:bg-bg4";
+				"group absolute -top-2 -right-2 z-20 flex h-5 w-5 items-center justify-center rounded-xs border border-border bg-bg5 text-bad/80 transition-colors hover:border-bad/40 hover:bg-bad/15 hover:text-bad";
 			removeButton.dataset.removeAttachment = String(index);
 			removeButton.setAttribute("aria-label", `Remove ${file.name}`);
 			removeButton.append(
 				createIcon(
 					"x",
-					"w-3.5 h-3.5 text-fg4 group-hover:text-fg1 pointer-events-none transition-colors",
+					"w-3.5 h-3.5 pointer-events-none",
 				),
 			);
 
@@ -946,10 +946,15 @@ function bindAttachments() {
 		const button = (event.target as Element).closest<HTMLButtonElement>(
 			"[data-remove-attachment]",
 		);
-		if (!button) return;
-		const index = Number(button.dataset.removeAttachment);
-		if (Number.isInteger(index)) attachments.splice(index, 1);
-		renderAttachmentsList();
+		if (button) {
+			const index = Number(button.dataset.removeAttachment);
+			if (Number.isInteger(index)) attachments.splice(index, 1);
+			renderAttachmentsList();
+			return;
+		}
+		if (attachments.length < MAX_ATTACHMENTS) {
+			input.click();
+		}
 	});
 }
 

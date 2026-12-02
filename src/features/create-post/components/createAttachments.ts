@@ -55,7 +55,7 @@ export function createAttachments() {
 			</div>
 			<div
 				id="attachments-list"
-				class="min-h-28 bg-bg2 border border-dashed border-border hover:bg-bg3/60 rounded-xs flex items-center justify-center relative transition-colors p-6 flex-col gap-3"
+				class="min-h-28 cursor-pointer bg-bg2 border border-dashed border-border hover:bg-bg3/60 rounded-xs flex items-center justify-center relative transition-colors p-6 flex-col gap-3"
 			>
 				<p class="text-sm text-fg5 text-center">
 					Drop files here or click + · JPEG, PNG, or PDF (up to 3)

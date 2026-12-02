@@ -163,7 +163,7 @@ export function createPostEdit(
 
 							<div
 								data-new-files-dropzone
-								class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-border bg-bg1/50 p-3.5 transition-colors hover:bg-bg3/50"
+								class="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-border bg-bg1/50 p-3.5 transition-colors hover:bg-bg3/50"
 							>
 								<p
 									data-dropzone-hint
@@ -312,10 +312,14 @@ export function createPostEdit(
 				toggleBtn.disabled = busy || locked || revisionRow !== undefined;
 				toggleBtn.ariaLabel = isKept
 					? `Remove ${file.fileName}`
-					: `Keep ${file.fileName}`;
-				toggleBtn.className =
-					"shrink-0 rounded-xs px-1.5 py-0.5 text-[11px] font-medium text-fg4 transition-colors hover:bg-bg4 hover:text-fg1 disabled:opacity-40";
-				toggleBtn.textContent = isKept ? "Remove" : "Undo";
+					: `Restore ${file.fileName}`;
+				toggleBtn.title = isKept ? "Remove" : "Undo remove";
+				toggleBtn.className = isKept
+					? "grid size-6 shrink-0 place-items-center rounded-xs text-bad/80 transition-colors hover:bg-bad/15 hover:text-bad disabled:opacity-40"
+					: "grid size-6 shrink-0 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg4 hover:text-fg1 disabled:opacity-40";
+				toggleBtn.innerHTML = isKept
+					? `<i data-lucide="x" class="size-3.5" aria-hidden="true"></i>`
+					: `<i data-lucide="undo2" class="size-3.5" aria-hidden="true"></i>`;
 				toggleBtn.addEventListener("click", () => {
 					if (isKept) {
 						keptIds.delete(file.id);
@@ -366,7 +370,7 @@ export function createPostEdit(
 				removeBtn.disabled = busy || locked || complete;
 				removeBtn.ariaLabel = `Remove ${file.name}`;
 				removeBtn.className =
-					"grid size-6 shrink-0 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg4 hover:text-bad disabled:opacity-40";
+					"grid size-6 shrink-0 place-items-center rounded-xs text-bad/80 transition-colors hover:bg-bad/15 hover:text-bad disabled:opacity-40";
 				removeBtn.innerHTML = `<i data-lucide="x" class="size-3.5" aria-hidden="true"></i>`;
 				removeBtn.addEventListener("click", () => {
 					newFiles.splice(index, 1);
@@ -418,6 +422,10 @@ export function createPostEdit(
 	};
 
 	addFilesBtn.addEventListener("click", () => filesInput.click());
+	dropzone.addEventListener("click", (event) => {
+		if ((event.target as Element).closest("button")) return;
+		if (!addFilesBtn.disabled) filesInput.click();
+	});
 	filesInput.addEventListener("change", () => {
 		const picked = Array.from(filesInput.files ?? []);
 		filesInput.value = "";
