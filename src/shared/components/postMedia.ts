@@ -1,4 +1,7 @@
 import githubIcon from "/github.svg";
+import { api, apiUrl } from "../../core/api/api.ts";
+import { FILE } from "../../core/api/endpoints.ts";
+import { isImageFileName } from "../../features/post/post-contract.ts";
 import { extractYoutubeId } from "./link.ts";
 
 export function parseHttpUrl(raw: string): URL | null {
@@ -208,9 +211,151 @@ export function createAttachmentChips(
 	return grid;
 }
 
+export interface CarouselImageItem {
+	src: string;
+	alt: string;
+	downloadPath?: string;
+}
+
+export function createImageCarousel(
+	items: readonly CarouselImageItem[],
+): HTMLElement {
+	const wrapper = document.createElement("div");
+	wrapper.className =
+		"group/carousel relative w-full overflow-hidden rounded-xs border border-border bg-bg1";
+
+	const makeImg = (item: CarouselImageItem) => {
+		const slide = document.createElement("div");
+		slide.className =
+			"flex w-full shrink-0 snap-center items-center justify-center bg-bg1";
+		const img = document.createElement("img");
+		img.alt = item.alt;
+		img.loading = "lazy";
+		img.className = "max-h-[26rem] w-full object-contain";
+		let triedAuth = false;
+		img.addEventListener("error", () => {
+			if (!triedAuth && item.downloadPath) {
+				triedAuth = true;
+				void api
+					.download(item.downloadPath)
+					.then((blob) => {
+						if (!blob.size || !img.isConnected) return;
+						img.src = URL.createObjectURL(blob);
+					})
+					.catch(() => {});
+			}
+		});
+		img.src = item.src;
+		slide.append(img);
+		return slide;
+	};
+
+	if (items.length <= 1) {
+		if (items[0]) wrapper.append(makeImg(items[0]));
+		return wrapper;
+	}
+
+	const track = document.createElement("div");
+	track.className =
+		"no-scrollbar flex w-full snap-x snap-mandatory overflow-x-auto scroll-smooth";
+	items.forEach((item) => track.append(makeImg(item)));
+	wrapper.append(track);
+
+	let current = 0;
+
+	const counter = document.createElement("span");
+	counter.className =
+		"pointer-events-none absolute top-2.5 right-2.5 z-10 rounded-xs border border-white/15 bg-bg1/85 px-2 py-0.5 font-mono text-[11px] tabular-nums text-fg2 backdrop-blur-xs";
+	counter.textContent = `1 / ${items.length}`;
+
+	const prevBtn = document.createElement("button");
+	prevBtn.type = "button";
+	prevBtn.setAttribute("aria-label", "Previous image");
+	prevBtn.className =
+		"absolute top-1/2 left-2.5 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-xs border border-white/15 bg-bg1/85 text-fg1 backdrop-blur-xs transition-all hover:border-white/30 hover:bg-bg1 disabled:pointer-events-none disabled:opacity-0";
+	prevBtn.innerHTML = `<i data-lucide="arrow-left" class="size-4" aria-hidden="true"></i>`;
+
+	const nextBtn = document.createElement("button");
+	nextBtn.type = "button";
+	nextBtn.setAttribute("aria-label", "Next image");
+	nextBtn.className =
+		"absolute top-1/2 right-2.5 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-xs border border-white/15 bg-bg1/85 text-fg1 backdrop-blur-xs transition-all hover:border-white/30 hover:bg-bg1 disabled:pointer-events-none disabled:opacity-0";
+	nextBtn.innerHTML = `<i data-lucide="arrow-right" class="size-4" aria-hidden="true"></i>`;
+
+	const dotsWrap = document.createElement("div");
+	dotsWrap.className =
+		"absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-xs border border-white/10 bg-bg1/80 px-2 py-1 backdrop-blur-xs";
+	const dots = items.map((_, index) => {
+		const dot = document.createElement("button");
+		dot.type = "button";
+		dot.setAttribute("aria-label", `View image ${index + 1}`);
+		dot.className =
+			"size-1.5 rounded-full transition-all bg-white/30 hover:bg-white/60";
+		dot.addEventListener("click", (event) => {
+			event.stopPropagation();
+			scrollToIndex(index);
+		});
+		dotsWrap.append(dot);
+		return dot;
+	});
+
+	const updateUI = () => {
+		counter.textContent = `${current + 1} / ${items.length}`;
+		prevBtn.disabled = current <= 0;
+		nextBtn.disabled = current >= items.length - 1;
+		dots.forEach((dot, idx) => {
+			dot.className =
+				idx === current
+					? "h-1.5 w-3.5 rounded-full bg-fg1 transition-all"
+					: "size-1.5 rounded-full bg-white/30 transition-all hover:bg-white/60";
+		});
+	};
+
+	const scrollToIndex = (index: number) => {
+		current = Math.max(0, Math.min(items.length - 1, index));
+		const slideWidth = track.clientWidth;
+		track.scrollTo({ left: current * slideWidth, behavior: "smooth" });
+		updateUI();
+	};
+
+	prevBtn.addEventListener("click", (event) => {
+		event.stopPropagation();
+		scrollToIndex(current - 1);
+	});
+	nextBtn.addEventListener("click", (event) => {
+		event.stopPropagation();
+		scrollToIndex(current + 1);
+	});
+
+	let scrollTimer: number | undefined;
+	track.addEventListener(
+		"scroll",
+		() => {
+			window.clearTimeout(scrollTimer);
+			scrollTimer = window.setTimeout(() => {
+				const w = track.clientWidth;
+				if (w > 0) {
+					const idx = Math.round(track.scrollLeft / w);
+					if (idx !== current && idx >= 0 && idx < items.length) {
+						current = idx;
+						updateUI();
+					}
+				}
+			}, 60);
+		},
+		{ passive: true },
+	);
+
+	updateUI();
+	wrapper.append(counter, prevBtn, nextBtn, dotsWrap);
+	return wrapper;
+}
+
 export function buildInlinePostMedia(
 	links: { url: string; label?: string | null }[] | undefined,
-	files: { id: number; fileName: string; fileSize?: number }[] | undefined,
+	files:
+		| { id: number; fileName: string; fileType?: string; fileSize?: number }[]
+		| undefined,
 	postHrefUrl: string,
 ): HTMLElement[] {
 	const elements: HTMLElement[] = [];
@@ -228,11 +373,32 @@ export function buildInlinePostMedia(
 		}
 	}
 
+	const imageFiles = (files ?? []).filter((f) =>
+		isImageFileName(f.fileName, f.fileType),
+	);
+	const otherFiles = (files ?? []).filter(
+		(f) => !isImageFileName(f.fileName, f.fileType),
+	);
+
 	if (embeds.length) {
 		const group = document.createElement("div");
 		group.className = "flex flex-col gap-3";
 		group.append(...embeds);
 		elements.push(group);
+	}
+	if (imageFiles.length) {
+		elements.push(
+			createImageCarousel(
+				imageFiles.map((f) => {
+					const downloadPath = FILE.DOWNLOAD(String(f.id));
+					return {
+						src: apiUrl(downloadPath),
+						alt: f.fileName,
+						downloadPath,
+					};
+				}),
+			),
+		);
 	}
 	if (cards.length) {
 		const group = document.createElement("div");
@@ -240,8 +406,8 @@ export function buildInlinePostMedia(
 		group.append(...cards);
 		elements.push(group);
 	}
-	if (files?.length) {
-		elements.push(createAttachmentChips(files, postHrefUrl));
+	if (otherFiles.length) {
+		elements.push(createAttachmentChips(otherFiles, postHrefUrl));
 	}
 	return elements;
 }

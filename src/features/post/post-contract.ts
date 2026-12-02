@@ -47,7 +47,7 @@ export function revisionUpdate(
 
 export const MAX_ATTACHMENTS = 3;
 export const MAX_LINKS = 3;
-export const MAX_IMAGE_ATTACHMENTS = 1;
+export const MAX_IMAGE_ATTACHMENTS = 3;
 const MAX_BYTES = 10 * 1024 * 1024;
 
 export function isYoutubeLink(url: string): boolean {
@@ -113,7 +113,7 @@ export function validateImageRule(
 		isImageFileName(f.name, f.type),
 	).length;
 	if (existingImages >= MAX_IMAGE_ATTACHMENTS) {
-		return `You can attach up to ${MAX_IMAGE_ATTACHMENTS} image per post.`;
+		return `You can attach up to ${MAX_IMAGE_ATTACHMENTS} images per post.`;
 	}
 	return undefined;
 }

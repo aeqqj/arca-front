@@ -6,6 +6,7 @@ import { header } from "../../shared/components/header.ts";
 import { extractYoutubeId } from "../../shared/components/link.ts";
 import { pageWatermark } from "../../shared/components/pageWatermark.ts";
 import {
+	createImageCarousel,
 	createLinkCard,
 	createYoutubeEmbedCard,
 	formatFileSize,
@@ -404,22 +405,12 @@ function renderMediaPreview() {
 		heading.textContent = imageFiles.length > 1 ? "Images" : "Image";
 		wrap.append(heading);
 
-		const stack = document.createElement("div");
-		stack.className = "flex flex-col gap-3";
-		for (const file of imageFiles) {
+		const carouselItems = imageFiles.map((file) => {
 			const previewUrl = URL.createObjectURL(file);
 			attachmentPreviewUrls.push(previewUrl);
-			const frame = document.createElement("div");
-			frame.className =
-				"flex w-full items-center justify-center overflow-hidden rounded-xs border border-border bg-bg2";
-			const img = document.createElement("img");
-			img.src = previewUrl;
-			img.alt = file.name;
-			img.className = "max-h-[28rem] w-full object-contain";
-			frame.append(img);
-			stack.append(frame);
-		}
-		wrap.append(stack);
+			return { src: previewUrl, alt: file.name };
+		});
+		wrap.append(createImageCarousel(carouselItems));
 		sections.push(wrap);
 	}
 
@@ -434,7 +425,6 @@ function renderMediaPreview() {
 
 function syncResourceLimitsUI() {
 	const hasYoutube = links.some((link) => isYoutubeLink(link.url));
-	const hasImage = attachments.some(isImageFile);
 
 	const linksCount = document.getElementById("links-count");
 	if (linksCount) {
@@ -488,10 +478,9 @@ function syncResourceLimitsUI() {
 		"attachments-input",
 	) as HTMLInputElement | null;
 	if (attachmentInput) {
-		attachmentInput.accept =
-			hasYoutube || hasImage
-				? "application/pdf,.pdf"
-				: "image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf";
+		attachmentInput.accept = hasYoutube
+			? "application/pdf,.pdf"
+			: "image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf";
 	}
 
 	if (attachments.length === 0) {
@@ -500,7 +489,7 @@ function syncResourceLimitsUI() {
 		if (empty) {
 			empty.textContent = hasYoutube
 				? "PDF only while a YouTube video is attached · up to 3 files"
-				: "Drop files here or click + · JPEG, PNG (max 1), or PDF (up to 3)";
+				: "Drop files here or click + · JPEG, PNG, or PDF (up to 3)";
 		}
 	}
 }

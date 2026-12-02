@@ -104,11 +104,11 @@ test("enforces max 3 regular links and YouTube link/image exclusivity", () => {
 	assert.match(validateLinkAddition([], yt, true)!, /Remove image attachments/);
 	assert.equal(validateLinkAddition([], yt, false), undefined);
 
-	// Image attachment rules
+	// Image attachment rules (up to 3 images, none allowed with YouTube)
 	const png = { name: "diagram.png", type: "image/png" };
 	const pdf = { name: "notes.pdf", type: "application/pdf" };
 	assert.match(validateImageRule([], png, true)!, /YouTube video/);
 	assert.equal(validateImageRule([], pdf, true), undefined);
-	assert.equal(validateImageRule([], png, false), undefined);
-	assert.match(validateImageRule([png], { name: "two.jpg", type: "image/jpeg" }, false)!, /up to 1 image/);
+	assert.equal(validateImageRule([png, png], { name: "three.jpg", type: "image/jpeg" }, false), undefined);
+	assert.match(validateImageRule([png, png, png], { name: "four.jpg", type: "image/jpeg" }, false)!, /up to 3 images/);
 });

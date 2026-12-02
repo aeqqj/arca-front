@@ -9,11 +9,13 @@ import {
 } from "../../shared/components/pageWatermark.ts";
 import { extractYoutubeId } from "../../shared/components/link.ts";
 import {
+	createImageCarousel,
 	createLinkCard,
 	createYoutubeEmbedCard,
 	formatFileSize,
 	parseHttpUrl,
 } from "../../shared/components/postMedia.ts";
+import { isImageFileName } from "./post-contract.ts";
 import { showToast } from "../../shared/components/toast.ts";
 import { bindYoutubeLinks } from "../../shared/handlers/youtubeHandler.ts";
 import { initIcons } from "../../shared/icons.ts";
@@ -614,10 +616,27 @@ function addResources(detail: HTMLElement, post: CommunityPost) {
 			links.push(createLinkCard(url, item.label));
 		}
 	}
+	const files = post.files ?? [];
+	const imageFiles = files.filter((file) =>
+		isImageFileName(file.fileName, file.fileType),
+	);
+	if (imageFiles.length) {
+		embeds.push(
+			createImageCarousel(
+				imageFiles.map((file) => {
+					const downloadPath = FILE.DOWNLOAD(String(file.id));
+					return {
+						src: apiUrl(downloadPath),
+						alt: file.fileName,
+						downloadPath,
+					};
+				}),
+			),
+		);
+	}
 	if (embeds.length) detail.append(resourceSection("Media", "play", embeds));
 	if (links.length) detail.append(resourceSection("Links", "link2", links));
 
-	const files = post.files ?? [];
 	if (!files.length) return;
 	const buttons = files.map((file) => {
 		const button = document.createElement("button");

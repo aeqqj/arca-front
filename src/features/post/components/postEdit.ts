@@ -274,14 +274,9 @@ export function createPostEdit(
 		addFilesBtn.disabled =
 			busy || locked || complete || totalCount >= MAX_ATTACHMENTS;
 
-		const hasImage = [
-			...retained.map((f) => ({ name: f.fileName, type: f.fileType })),
-			...newFiles.map((f) => ({ name: f.name, type: f.type })),
-		].some((f) => validateImageRule([], f, true) !== undefined);
-		filesInput.accept =
-			postHasYoutube || hasImage
-				? "application/pdf,.pdf"
-				: "image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf";
+		filesInput.accept = postHasYoutube
+			? "application/pdf,.pdf"
+			: "image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf";
 
 		// Existing attachments
 		const originalFiles = post.files ?? [];
@@ -345,7 +340,7 @@ export function createPostEdit(
 			hint.className = "text-center text-xs text-fg5";
 			hint.textContent = postHasYoutube
 				? "PDF only while a YouTube video is attached · up to 3 total"
-				: "Drop files here or click Add files · JPEG, PNG (max 1), or PDF (up to 3 total, 10 MiB)";
+				: "Drop files here or click Add files · JPEG, PNG, or PDF (up to 3 total, 10 MiB)";
 			dropzone.replaceChildren(hint);
 		} else {
 			const grid = document.createElement("div");
