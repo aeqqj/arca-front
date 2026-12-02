@@ -1,5 +1,7 @@
+import { api } from "../../core/api/api.ts";
 import { initIcons } from "../../shared/icons.ts";
 import { pageWatermark } from "../../shared/components/pageWatermark.ts";
+import { POSTS, requireList } from "./admin-contracts.ts";
 import { pagination } from "./components/controls/pagination.ts";
 import { adminHeader } from "./components/layout/adminHeader.ts";
 import { adminSideBar } from "./components/layout/adminSideBar.ts";
@@ -9,6 +11,8 @@ export const controlClass =
 	"arca-select min-w-0 text-body-md";
 export const buttonClass =
 	"inline-flex min-h-10 items-center justify-center rounded-xs border border-border bg-bg2 px-3.5 py-2 text-body-md font-medium text-fg2 transition-colors hover:bg-bg3 focus-visible:outline focus-visible:outline-fg4 disabled:opacity-40";
+export const dangerButtonClass =
+	"inline-flex min-h-10 items-center justify-center rounded-xs border border-bad/40 bg-bad/15 px-3.5 py-2 text-body-md font-medium text-bad transition-colors hover:border-bad/60 hover:bg-bad/25 focus-visible:outline focus-visible:outline-bad disabled:opacity-40";
 
 export function pageHeader(title: string, subtitle: string, actions = "") {
 	return /* HTML */ `
@@ -52,7 +56,52 @@ export function mountAdmin(title: string, content: string): HTMLElement {
 	);
 	const root = app.querySelector("main")!;
 	initIcons(app);
+	void refreshPendingBadge(app);
 	return root;
+}
+
+export async function refreshPendingBadge(
+	scope: ParentNode = document,
+): Promise<void> {
+	const badge = scope.querySelector<HTMLElement>("[data-pending-badge]");
+	if (!badge) return;
+	try {
+		const list = requireList(await api.get(`${POSTS}/pending`));
+		if (!badge.isConnected) return;
+		if (list.length > 0) {
+			badge.textContent = String(list.length);
+			badge.hidden = false;
+			badge.classList.add("hidden", "lg:inline-flex");
+		} else {
+			badge.hidden = true;
+			badge.classList.remove("lg:inline-flex");
+		}
+	} catch {
+		// Silently ignore if pending count cannot be fetched
+	}
+}
+
+export function renderTableSkeleton(
+	table: HTMLElement,
+	columns = 5,
+	rows = 6,
+): void {
+	table.hidden = false;
+	const headerCells = Array.from(
+		{ length: columns },
+		() => `<th><div class="arca-shimmer h-3.5 w-20 rounded-xs"></div></th>`,
+	).join("");
+	const bodyRows = Array.from({ length: rows }, (_, r) => {
+		const cells = Array.from({ length: columns }, (_, c) => {
+			const width = c === 0 ? "w-10" : (r + c) % 2 === 0 ? "w-32" : "w-24";
+			return `<td><div class="arca-shimmer h-4 ${width} rounded-xs"></div></td>`;
+		}).join("");
+		return `<tr>${cells}</tr>`;
+	}).join("");
+	renderMarkup(
+		table,
+		`<table class="data-table" aria-busy="true"><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table>`,
+	);
 }
 
 export function resultsMarkup(title: string) {

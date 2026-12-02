@@ -47,6 +47,11 @@ export function adminSideBar() {
 										: "text-fg5"}"
 								></i>
 								<span class="sr-only text-body-md lg:not-sr-only">${item.label}</span>
+								${
+									item.href === "/admin/pending-posts"
+										? '<span data-pending-badge hidden class="ml-auto rounded-xs border border-fg-link/30 bg-fg-link/12 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-link"></span>'
+										: ""
+								}
 							</a>
 						`;
 					})

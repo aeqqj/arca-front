@@ -16,14 +16,17 @@ import {
 	actionButton,
 	buttonClass,
 	controlClass,
+	dangerButtonClass,
 	errorMessage,
 	fieldValue,
 	mountAdmin,
 	openDialog,
 	pageCount,
 	pageHeader,
+	refreshPendingBadge,
 	renderMarkup,
 	renderPagination,
+	renderTableSkeleton,
 	resultsMarkup,
 	setOptions,
 	showMessage,
@@ -96,6 +99,7 @@ export function renderPostsScreen(pending: boolean) {
 	let page = 1;
 	let revision = 0;
 	let pendingPosts: AdminPost[] | null = null;
+	let currentRows: AdminPost[] = [];
 	let appliedQuery = "";
 	let selection: AdminPost | null = null;
 
@@ -107,7 +111,11 @@ export function renderPostsScreen(pending: boolean) {
 		if (!post) {
 			renderMarkup(
 				preview,
-				'<p class="p-6 text-center text-body-md text-fg5">Select a post to preview</p>',
+				`<p class="p-6 text-center text-body-md text-fg5">${
+					pending
+						? "Select a post to preview · j/k navigate · a approve · r reject"
+						: "Select a post to preview"
+				}</p>`,
 			);
 			return;
 		}
@@ -117,17 +125,24 @@ export function renderPostsScreen(pending: boolean) {
 		const done = (success: string) => {
 			showToast(success);
 			pendingPosts = null;
+			void refreshPendingBadge();
 			void load();
 		};
 		if (post.status === "PENDING_APPROVAL") {
-			actions.append(
-				actionButton("Approve", () => moderate(root, post, true, done)),
-				actionButton("Reject", () => moderate(root, post, false, done)),
+			const approveBtn = actionButton("Approve", () =>
+				moderate(root, post, true, done),
 			);
+			const rejectBtn = actionButton("Reject", () =>
+				moderate(root, post, false, done),
+			);
+			rejectBtn.className = dangerButtonClass;
+			actions.append(approveBtn, rejectBtn);
 		}
-		actions.append(
-			actionButton("Delete post", () => deletePost(root, post, done)),
+		const deleteBtn = actionButton("Delete post", () =>
+			deletePost(root, post, done),
 		);
+		deleteBtn.className = dangerButtonClass;
+		actions.append(deleteBtn);
 		preview.replaceChildren(postFullView(post), actions);
 	}
 
@@ -141,11 +156,11 @@ export function renderPostsScreen(pending: boolean) {
 			q: appliedQuery,
 		};
 		select(null);
-		table.hidden = true;
-		table.replaceChildren();
+		currentRows = [];
 		pagination.replaceChildren();
 		const loading = pending ? "pending posts" : "posts";
-		showMessage(message, `Loading ${loading}…`);
+		showMessage(message, "");
+		renderTableSkeleton(table, 5, 6);
 		try {
 			let rows: AdminPost[];
 			let total: number;
@@ -180,6 +195,7 @@ export function renderPostsScreen(pending: boolean) {
 				}
 				rows = normalizePosts(requireList(result.content));
 			}
+			currentRows = rows;
 			table.hidden = false;
 			renderMarkup(table, postsTable(rows));
 			renderPagination(pagination, page, total, (next) => {
@@ -224,8 +240,69 @@ export function renderPostsScreen(pending: boolean) {
 	});
 	root.querySelector("[data-refresh]")?.addEventListener("click", () => {
 		pendingPosts = null;
+		void refreshPendingBadge();
 		applyFilters();
 	});
+
+	if (pending) {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (!root.isConnected) {
+				document.removeEventListener("keydown", onKeyDown);
+				return;
+			}
+			if (event.ctrlKey || event.metaKey || event.altKey) return;
+			if (document.querySelector("dialog[open]")) return;
+			const target = event.target;
+			if (
+				target instanceof HTMLElement &&
+				(target.isContentEditable ||
+					target.tagName === "INPUT" ||
+					target.tagName === "TEXTAREA" ||
+					target.tagName === "SELECT")
+			) {
+				return;
+			}
+			if ((event.key === "j" || event.key === "k") && currentRows.length) {
+				event.preventDefault();
+				const idx = selection
+					? currentRows.findIndex((p) => p.id === selection?.id)
+					: -1;
+				const nextIdx =
+					event.key === "j"
+						? idx < currentRows.length - 1
+							? idx + 1
+							: 0
+						: idx > 0
+							? idx - 1
+							: currentRows.length - 1;
+				select(currentRows[nextIdx] ?? null);
+			} else if (
+				event.key === "a" &&
+				selection?.status === "PENDING_APPROVAL"
+			) {
+				event.preventDefault();
+				moderate(root, selection, true, (msg) => {
+					showToast(msg);
+					pendingPosts = null;
+					void refreshPendingBadge();
+					void load();
+				});
+			} else if (
+				event.key === "r" &&
+				selection?.status === "PENDING_APPROVAL"
+			) {
+				event.preventDefault();
+				moderate(root, selection, false, (msg) => {
+					showToast(msg);
+					pendingPosts = null;
+					void refreshPendingBadge();
+					void load();
+				});
+			}
+		};
+		document.addEventListener("keydown", onKeyDown);
+	}
+
 	void loadPostOptions(form, filterStatus);
 	void load();
 }
@@ -307,6 +384,13 @@ async function loadPostOptions(form: HTMLFormElement, status: HTMLElement) {
 	}
 }
 
+const REJECTION_PRESETS = [
+	"Off-topic",
+	"Duplicate post",
+	"Incomplete notes",
+	"Policy violation",
+];
+
 export function moderate(
 	root: HTMLElement,
 	post: AdminPost,
@@ -326,9 +410,32 @@ export function moderate(
 	form.className = "flex flex-col items-start gap-3";
 	renderMarkup(
 		form,
-		`${approved ? "" : `<label class="flex w-full flex-col gap-1 text-body-md">Rejection reason (optional)<textarea name="reason" class="${controlClass}" rows="4"></textarea></label>`}
-		<button type="submit" class="${buttonClass}">${approved ? "Approve post" : "Reject post"}</button>`,
+		`${
+			approved
+				? ""
+				: `<div class="flex w-full flex-col gap-2">
+						<div class="flex flex-wrap gap-1.5" data-reason-presets>
+							${REJECTION_PRESETS.map(
+								(preset) =>
+									`<button type="button" data-preset="${preset}" class="rounded-xs border border-border bg-bg3 px-2.5 py-1 text-xs text-fg3 transition-colors hover:border-white/20 hover:bg-bg4 hover:text-fg1">${preset}</button>`,
+							).join("")}
+						</div>
+						<label class="flex w-full flex-col gap-1 text-body-md">Rejection reason (optional)<textarea name="reason" class="${controlClass}" rows="4"></textarea></label>
+					</div>`
+		}
+		<button type="submit" class="${approved ? buttonClass : dangerButtonClass}">${approved ? "Approve post" : "Reject post"}</button>`,
 	);
+	const textarea = form.querySelector<HTMLTextAreaElement>("textarea[name=reason]");
+	form.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			if (!textarea) return;
+			textarea.value = btn.dataset.preset ?? "";
+			textarea.focus();
+		});
+	});
+	if (textarea) {
+		queueMicrotask(() => textarea.focus());
+	}
 	form.addEventListener("submit", (event) => {
 		event.preventDefault();
 		const payload = moderationPayload(
@@ -351,13 +458,12 @@ function deletePost(
 	const { body, perform } = openDialog(root, "Delete post");
 	const question = document.createElement("p");
 	question.textContent = `Delete “${post.title || "Untitled post"}” and all of its versions?`;
-	body.append(
-		question,
-		actionButton("Delete all versions", () => {
-			void perform(
-				() => api.delete(`${POSTS}/${post.id}`),
-				() => done("Post deleted."),
-			);
-		}),
-	);
+	const confirmBtn = actionButton("Delete all versions", () => {
+		void perform(
+			() => api.delete(`${POSTS}/${post.id}`),
+			() => done("Post deleted."),
+		);
+	});
+	confirmBtn.className = dangerButtonClass;
+	body.append(question, confirmBtn);
 }
