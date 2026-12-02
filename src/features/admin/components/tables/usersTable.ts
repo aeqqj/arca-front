@@ -23,14 +23,14 @@ export function usersTable(users: User[], sort: UserSortConfig) {
 	return /* HTML */ `
 		<table class="data-table data-table--users">
 			<colgroup>
-				<col class="w-[5%]" />
-				<col class="w-[20%]" />
-				<col class="w-[22%]" />
+				<col class="w-[7%]" />
+				<col class="w-[19%]" />
+				<col class="w-[21%]" />
+				<col class="w-[12%]" />
+				<col class="w-[10%]" />
+				<col class="w-[12%]" />
+				<col class="w-[11%]" />
 				<col class="w-[8%]" />
-				<col class="w-[10%]" />
-				<col class="w-[10%]" />
-				<col class="w-[15%]" />
-				<col class="w-[10%]" />
 			</colgroup>
 			<thead>
 				<tr>

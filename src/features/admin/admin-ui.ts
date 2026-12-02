@@ -5,9 +5,25 @@ import { adminSideBar } from "./components/layout/adminSideBar.ts";
 
 export const PAGE_SIZE = 15;
 export const controlClass =
-	"min-w-0 rounded-xs border border-border bg-bg1 px-3 py-2 text-body-md text-fg2 focus-visible:outline focus-visible:outline-fg4 disabled:opacity-50";
+	"arca-select min-w-0 text-body-md";
 export const buttonClass =
-	"rounded-xs border border-border bg-bg2 px-3 py-1.5 text-body-md text-fg2 hover:bg-bg3 focus-visible:outline focus-visible:outline-fg4 disabled:opacity-40";
+	"inline-flex min-h-10 items-center justify-center rounded-xs border border-border bg-bg2 px-3.5 py-2 text-body-md font-medium text-fg2 transition-colors hover:bg-bg3 focus-visible:outline focus-visible:outline-fg4 disabled:opacity-40";
+
+export function pageHeader(title: string, subtitle: string, actions = "") {
+	return /* HTML */ `
+		<div class="flex flex-wrap items-end justify-between gap-4">
+			<div class="min-w-0">
+				<h2 class="text-2xl font-semibold tracking-tight text-fg1">
+					${escapeHtml(title)}
+				</h2>
+				<p class="mt-1 text-body-md text-fg4">
+					${escapeHtml(subtitle)}
+				</p>
+			</div>
+			${actions ? `<div class="flex flex-wrap items-center gap-2.5">${actions}</div>` : ""}
+		</div>
+	`;
+}
 
 export function escapeHtml(value: unknown): string {
 	return String(value ?? "")
@@ -133,13 +149,13 @@ export function formatDate(value?: string | null) {
 export function openDialog(root: HTMLElement, title: string) {
 	const dialog = document.createElement("dialog");
 	dialog.className =
-		"m-auto max-h-[90dvh] w-[min(32rem,calc(100%-2rem))] overflow-auto rounded-xs border border-border bg-bg2 p-5 text-fg2 backdrop:bg-black/60";
+		"arca-modal max-h-[90dvh] w-[min(32rem,calc(100%-2rem))] overflow-auto p-5";
 	dialog.setAttribute("aria-labelledby", "admin-dialog-title");
 	renderMarkup(
 		dialog,
-		`<div class="flex flex-col gap-4"><h2 id="admin-dialog-title" class="text-title-lg">${escapeHtml(title)}</h2>
-		<div data-body class="flex flex-col gap-3"></div><p role="status" data-status class="text-body-md"></p>
-		<div class="flex justify-end" data-footer></div></div>`,
+		`<div class="flex flex-col gap-4"><h2 id="admin-dialog-title" class="border-b border-border pb-3 text-lg font-semibold tracking-tight text-fg1">${escapeHtml(title)}</h2>
+		<div data-body class="flex flex-col gap-3"></div><p role="status" data-status class="text-body-md empty:hidden"></p>
+		<div class="flex justify-end gap-2 pt-1" data-footer></div></div>`,
 	);
 	const body = dialog.querySelector<HTMLElement>("[data-body]")!;
 	const status = dialog.querySelector<HTMLElement>("[data-status]")!;

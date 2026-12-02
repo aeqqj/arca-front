@@ -21,6 +21,7 @@ import {
 	mountAdmin,
 	openDialog,
 	pageCount,
+	pageHeader,
 	renderMarkup,
 	renderPagination,
 	resultsMarkup,
@@ -42,29 +43,40 @@ const filterMarkup = `<select class="${controlClass}" name="department_id" aria-
 
 export function renderPostsScreen(pending: boolean) {
 	const title = pending ? "Pending Posts" : "Posts";
+	const subtitle = pending
+		? "Review submitted posts awaiting moderation before they go live."
+		: "Search, filter, and moderate published and archived posts.";
+	const headerActions = pending
+		? `<button type="button" class="${buttonClass} gap-2" data-refresh>
+				<i data-lucide="refresh-cw" class="size-4 text-fg4" aria-hidden="true"></i>
+				Refresh queue
+			</button>`
+		: "";
 	const root = mountAdmin(
 		title,
-		`<div class="admin-content-stack admin-post-table-layout">
-		<div class="flex min-w-0 flex-col gap-3">
-			<form class="flex flex-wrap items-center gap-3">
-				<div class="flex-1 min-w-48">${tableSearchBar({ id: "posts-search", placeholder: pending ? "Search pending posts…" : "Search title or content…" })}</div>
-				${filterMarkup}
-				${
-					pending
-						? ""
-						: `<select name="status" class="${controlClass}" aria-label="Post status">
-					<option value="APPROVED">Approved</option><option value="PENDING_APPROVAL">Pending approval</option>
-					<option value="REJECTED">Rejected</option><option value="SUPERSEDED">Superseded</option></select>`
-				}
-				<select name="sort" class="${controlClass}" aria-label="Sort posts">
-					${pending ? '<option value="oldest">Oldest first</option><option value="newest">Newest first</option>' : '<option value="">Best match / newest</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="vote_score">Highest vote score</option>'}
-				</select><button type="submit" class="${buttonClass}">Search</button>
-				${pending ? `<button type="button" class="${buttonClass}" data-refresh>Refresh queue</button>` : ""}
-			</form>
-			<div data-filter-status role="status" class="text-body-md text-fg3"></div>
-			${resultsMarkup(title)}
+		`<div class="admin-content-stack flex w-full flex-col gap-6">
+		${pageHeader(title, subtitle, headerActions)}
+		<div class="admin-post-table-layout">
+			<div class="flex min-w-0 flex-col gap-5">
+				<form class="flex flex-wrap items-center gap-3">
+					<div class="flex-1 min-w-48">${tableSearchBar({ id: "posts-search", placeholder: pending ? "Search pending posts…" : "Search title or content…" })}</div>
+					${filterMarkup}
+					${
+						pending
+							? ""
+							: `<select name="status" class="${controlClass}" aria-label="Post status">
+						<option value="APPROVED">Approved</option><option value="PENDING_APPROVAL">Pending approval</option>
+						<option value="REJECTED">Rejected</option><option value="SUPERSEDED">Superseded</option></select>`
+					}
+					<select name="sort" class="${controlClass}" aria-label="Sort posts">
+						${pending ? '<option value="oldest">Oldest first</option><option value="newest">Newest first</option>' : '<option value="">Best match / newest</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="vote_score">Highest vote score</option>'}
+					</select><button type="submit" class="${buttonClass}">Search</button>
+				</form>
+				<div data-filter-status role="status" class="text-body-md text-fg3"></div>
+				${resultsMarkup(title)}
+			</div>
+			<aside id="admin-post-preview" aria-label="Post preview" class="min-h-24 min-w-0 border border-border bg-bg2 rounded-xs overflow-y-auto"${pending ? "" : " hidden"}></aside>
 		</div>
-		<aside id="admin-post-preview" aria-label="Post preview" class="min-h-24 min-w-0 border border-border bg-bg2 rounded-xs overflow-y-auto"${pending ? "" : " hidden"}></aside>
 	</div>`,
 	);
 	const form = root.querySelector("form")!;
@@ -210,7 +222,7 @@ export function renderPostsScreen(pending: boolean) {
 	search.addEventListener("search", () => {
 		if (!search.value && appliedQuery) applyFilters();
 	});
-	form.querySelector("[data-refresh]")?.addEventListener("click", () => {
+	root.querySelector("[data-refresh]")?.addEventListener("click", () => {
 		pendingPosts = null;
 		applyFilters();
 	});

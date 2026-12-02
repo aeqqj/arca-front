@@ -17,6 +17,7 @@ import {
 	formatDate,
 	mountAdmin,
 	openDialog,
+	pageHeader,
 	renderMarkup,
 	resultsMarkup,
 	setOptions,
@@ -35,12 +36,18 @@ const departmentNames = (subject: Subject) =>
 export function AdminCoursesPage() {
 	const root = mountAdmin(
 		"Courses",
-		`<div class="admin-content-stack flex flex-col gap-3">
-		<div class="flex flex-wrap items-center gap-3">
-			<div class="flex-1 min-w-48">${tableSearchBar({ placeholder: "Search courses…" })}</div>
-			<select class="${controlClass}" aria-label="Department" data-filter></select>
-			<button type="button" class="${buttonClass}" data-add disabled>Add course</button>
-		</div>${resultsMarkup("Courses")}</div>`,
+		`<div class="admin-content-stack flex w-full flex-col gap-6">
+			${pageHeader(
+				"Courses",
+				"Manage course codes, aliases, and department mappings.",
+				`<button type="button" class="${buttonClass}" data-add disabled>Add course</button>`,
+			)}
+			<div class="flex flex-wrap items-center gap-3">
+				<div class="flex-1 min-w-48">${tableSearchBar({ placeholder: "Search courses…" })}</div>
+				<select class="${controlClass}" aria-label="Department" data-filter></select>
+			</div>
+			${resultsMarkup("Courses")}
+		</div>`,
 	);
 	const search = root.querySelector<HTMLInputElement>("input[type=search]")!;
 	const departmentFilter = root.querySelector<HTMLSelectElement>("select")!;

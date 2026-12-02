@@ -18,6 +18,7 @@ import {
 	formatDate,
 	mountAdmin,
 	openDialog,
+	pageHeader,
 	renderMarkup,
 	resultsMarkup,
 	setOptions,
@@ -38,13 +39,19 @@ const fullName = (user: AdminUser) =>
 export function AdminUsersPage() {
 	const root = mountAdmin(
 		"Users",
-		`<div class="admin-content-stack flex flex-col gap-3">
-		<div class="flex flex-wrap items-center gap-3">
-			<div class="flex-1 min-w-48">${tableSearchBar({ placeholder: "Search users…" })}</div>
-			<select class="${controlClass}" aria-label="Role" data-filter="role"></select>
-			<select class="${controlClass}" aria-label="Department" data-filter="department"></select>
-			<div data-actions class="flex flex-wrap gap-2"></div>
-		</div>${resultsMarkup("Users")}</div>`,
+		`<div class="admin-content-stack flex w-full flex-col gap-6">
+			${pageHeader(
+				"Users",
+				"Manage accounts, roles, department assignments, and banned emails.",
+				'<div data-actions class="flex flex-wrap items-center gap-2.5"></div>',
+			)}
+			<div class="flex flex-wrap items-center gap-3">
+				<div class="flex-1 min-w-48">${tableSearchBar({ placeholder: "Search users…" })}</div>
+				<select class="${controlClass}" aria-label="Role" data-filter="role"></select>
+				<select class="${controlClass}" aria-label="Department" data-filter="department"></select>
+			</div>
+			${resultsMarkup("Users")}
+		</div>`,
 	);
 	const search = root.querySelector<HTMLInputElement>("input[type=search]")!;
 	const role = root.querySelector<HTMLSelectElement>('[data-filter="role"]')!;
