@@ -224,15 +224,22 @@ export function createImageCarousel(
 	wrapper.className =
 		"group/carousel relative w-full overflow-hidden rounded-xs border border-border bg-bg1";
 
-	const makeImg = (item: CarouselImageItem) => {
+	const makeImg = (item: CarouselImageItem, isFirst: boolean, onFirstLoad?: (w: number, h: number) => void) => {
 		const slide = document.createElement("div");
 		slide.className =
-			"flex w-full shrink-0 snap-center items-center justify-center bg-bg1";
+			"flex h-full w-full shrink-0 snap-center items-center justify-center bg-bg1";
 		const img = document.createElement("img");
 		img.alt = item.alt;
-		img.loading = "lazy";
+		img.loading = isFirst ? "eager" : "lazy";
 		img.draggable = false;
-		img.className = "max-h-[75vh] w-full select-none object-contain";
+		img.className = "max-h-full max-w-full select-none object-contain";
+		if (isFirst && onFirstLoad) {
+			img.addEventListener("load", () => {
+				if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+					onFirstLoad(img.naturalWidth, img.naturalHeight);
+				}
+			});
+		}
 		let triedAuth = false;
 		img.addEventListener("error", () => {
 			if (!triedAuth && item.downloadPath) {
@@ -252,14 +259,26 @@ export function createImageCarousel(
 	};
 
 	if (items.length <= 1) {
-		if (items[0]) wrapper.append(makeImg(items[0]));
+		if (items[0]) {
+			const single = makeImg(items[0], true);
+			const singleImg = single.querySelector("img");
+			if (singleImg) singleImg.className = "max-h-[75vh] w-full select-none object-contain";
+			wrapper.append(single);
+		}
 		return wrapper;
 	}
 
 	const track = document.createElement("div");
 	track.className =
-		"no-scrollbar flex w-full cursor-grab select-none snap-x snap-mandatory overflow-x-auto scroll-smooth active:cursor-grabbing";
-	items.forEach((item) => track.append(makeImg(item)));
+		"no-scrollbar flex max-h-[75vh] w-full cursor-grab select-none snap-x snap-mandatory overflow-x-auto scroll-smooth active:cursor-grabbing";
+	track.style.aspectRatio = "16 / 9";
+	items.forEach((item, index) =>
+		track.append(
+			makeImg(item, index === 0, (w, h) => {
+				track.style.aspectRatio = `${w} / ${h}`;
+			}),
+		),
+	);
 	wrapper.append(track);
 
 	let current = 0;
