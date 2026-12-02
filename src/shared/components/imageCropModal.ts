@@ -1,4 +1,9 @@
 import { initIcons } from "../icons.ts";
+import {
+	animateSpring,
+	SPRING_PRESETS,
+	type SpringHandle,
+} from "../utils/spring.ts";
 
 export interface ImageCropOptions {
 	title: string;
@@ -164,6 +169,8 @@ export function openImageCropModal(
 		let settled = false;
 		let baseScale = 1;
 		let zoom = 1;
+		let targetZoom = 1;
+		let zoomSpring: SpringHandle | null = null;
 		let offsetX = 0;
 		let offsetY = 0;
 		let natW = 0;
@@ -172,6 +179,7 @@ export function openImageCropModal(
 		const finish = (result: File | null) => {
 			if (settled) return;
 			settled = true;
+			zoomSpring?.cancel();
 			URL.revokeObjectURL(objectUrl);
 			if (dialog.open) dialog.close();
 			dialog.remove();
@@ -201,13 +209,29 @@ export function openImageCropModal(
 			zoomLabel.textContent = `${zoom.toFixed(1)}×`;
 		};
 
-		const setZoom = (nextZoom: number) => {
+		const applyZoomImmediate = (nextZoom: number) => {
 			const clamped = Math.max(1, Math.min(4, nextZoom));
 			const ratio = clamped / zoom;
 			zoom = clamped;
 			offsetX *= ratio;
 			offsetY *= ratio;
 			renderTransform();
+		};
+
+		const animateZoomTo = (nextZoom: number) => {
+			targetZoom = Math.max(1, Math.min(4, nextZoom));
+			zoomSpring?.cancel();
+			zoomSpring = animateSpring({
+				from: zoom,
+				to: targetZoom,
+				config: { ...SPRING_PRESETS.snappy, precision: 0.002 },
+				onUpdate(value) {
+					applyZoomImmediate(value);
+				},
+				onComplete() {
+					zoomSpring = null;
+				},
+			});
 		};
 
 		img.addEventListener("load", () => {
@@ -217,6 +241,7 @@ export function openImageCropModal(
 			const fh = frame.clientHeight || 240;
 			baseScale = Math.max(fw / natW, fh / natH);
 			zoom = 1;
+			targetZoom = 1;
 			offsetX = 0;
 			offsetY = 0;
 			renderTransform();
@@ -225,17 +250,24 @@ export function openImageCropModal(
 		img.src = objectUrl;
 
 		zoomInput.addEventListener("input", () => {
-			setZoom(Number(zoomInput.value) || 1);
+			zoomSpring?.cancel();
+			const val = Number(zoomInput.value) || 1;
+			targetZoom = val;
+			applyZoomImmediate(val);
 		});
-		zoomOutBtn.addEventListener("click", () => setZoom(zoom - 0.2));
-		zoomInBtn.addEventListener("click", () => setZoom(zoom + 0.2));
+		zoomOutBtn.addEventListener("click", () =>
+			animateZoomTo(targetZoom - 0.25),
+		);
+		zoomInBtn.addEventListener("click", () =>
+			animateZoomTo(targetZoom + 0.25),
+		);
 
 		stage.addEventListener(
 			"wheel",
 			(event) => {
 				event.preventDefault();
-				const delta = event.deltaY < 0 ? 0.12 : -0.12;
-				setZoom(zoom + delta);
+				const delta = event.deltaY < 0 ? 0.16 : -0.16;
+				animateZoomTo(targetZoom + delta);
 			},
 			{ passive: false },
 		);

@@ -1,4 +1,5 @@
 import { initIcons } from "../icons.ts";
+import { SPRING_PRESETS, springEnter, springExit } from "../utils/spring.ts";
 
 const maxVisibleToasts = 3;
 const successDurationMs = 6_000;
@@ -43,14 +44,15 @@ export function showToast(
 	const announcement = document.createElement("div");
 	announcement.textContent = message;
 	let timer: number | undefined;
+	let dismissing = false;
 
 	function dismiss() {
+		if (dismissing) return;
+		dismissing = true;
 		window.clearTimeout(timer);
 		const restoreFocus = toast.contains(document.activeElement);
-		toast.remove();
-		announcement.remove();
 		activeToasts.delete(toast);
-		stack.hidden = activeToasts.size === 0;
+		announcement.remove();
 		if (
 			restoreFocus &&
 			origin instanceof HTMLElement &&
@@ -58,6 +60,15 @@ export function showToast(
 		) {
 			origin.focus({ preventScroll: true });
 		}
+		springExit(toast, {
+			x: 24,
+			scale: 0.95,
+			config: SPRING_PRESETS.stiff,
+			onComplete() {
+				toast.remove();
+				stack.hidden = activeToasts.size === 0;
+			},
+		});
 	}
 
 	function scheduleDismiss() {
@@ -73,6 +84,12 @@ export function showToast(
 	stack.append(toast);
 	liveRegion.append(announcement);
 	initIcons(toast);
+	springEnter(toast, {
+		x: 24,
+		y: 8,
+		scale: 0.94,
+		config: SPRING_PRESETS.bouncy,
+	});
 
 	if (tone === "success") {
 		const pause = () => window.clearTimeout(timer);

@@ -3,6 +3,11 @@ import { api, apiUrl } from "../../core/api/api.ts";
 import { FILE } from "../../core/api/endpoints.ts";
 import { isImageFileName } from "../../features/post/post-contract.ts";
 import { extractYoutubeId } from "./link.ts";
+import {
+	animateSpring,
+	SPRING_PRESETS,
+	type SpringHandle,
+} from "../utils/spring.ts";
 
 export function parseHttpUrl(raw: string): URL | null {
 	const trimmed = raw.trim();
@@ -331,10 +336,26 @@ export function createImageCarousel(
 		});
 	};
 
+	let activeSpring: SpringHandle | null = null;
 	const scrollToIndex = (index: number) => {
 		current = Math.max(0, Math.min(items.length - 1, index));
 		const slideWidth = track.clientWidth;
-		track.scrollTo({ left: current * slideWidth, behavior: "smooth" });
+		const target = current * slideWidth;
+		activeSpring?.cancel();
+		track.classList.remove("snap-x", "snap-mandatory", "scroll-smooth");
+		activeSpring = animateSpring({
+			from: track.scrollLeft,
+			to: target,
+			config: { ...SPRING_PRESETS.snappy, precision: 0.5 },
+			onUpdate(value) {
+				track.scrollLeft = value;
+			},
+			onComplete() {
+				track.scrollLeft = target;
+				track.classList.add("snap-x", "snap-mandatory");
+				activeSpring = null;
+			},
+		});
 		updateUI();
 	};
 
@@ -370,6 +391,8 @@ export function createImageCarousel(
 	let dragged = false;
 	track.addEventListener("pointerdown", (event) => {
 		if (event.pointerType !== "mouse" || event.button !== 0) return;
+		activeSpring?.cancel();
+		activeSpring = null;
 		dragged = false;
 		const startX = event.clientX;
 		const startScroll = track.scrollLeft;

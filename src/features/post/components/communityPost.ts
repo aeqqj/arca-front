@@ -3,6 +3,7 @@ import { VOTE } from "../../../core/api/endpoints.ts";
 import { buildInlinePostMedia } from "../../../shared/components/postMedia.ts";
 import { openSaveToVaultModal } from "../../../shared/components/saveToVaultModal.ts";
 import { showToast } from "../../../shared/components/toast.ts";
+import { SPRING_PRESETS, springPop } from "../../../shared/utils/spring.ts";
 import { courseBadgeClass } from "../../../shared/utils/courseColors.ts";
 import {
 	htmlToText,
@@ -380,6 +381,12 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 			if (!pill.isConnected) return;
 			counts = applyVoteChange(counts, vote, next);
 			vote = next;
+			springPop(type === "UPVOTE" ? upvote : downvote, {
+				scaleFrom: 0.72,
+				translateY: type === "UPVOTE" ? -4 : 4,
+				config: SPRING_PRESETS.bouncy,
+			});
+			springPop(score, { scaleFrom: 0.82, config: SPRING_PRESETS.snappy });
 		} catch {
 			if (pill.isConnected) {
 				showToast("Could not update vote. Try again.", "error");
@@ -418,6 +425,7 @@ function createFeedShareButton(post: CommunityPost): HTMLButtonElement {
 				window.location.origin,
 			).href;
 			await navigator.clipboard.writeText(fullUrl);
+			springPop(button, { scaleFrom: 0.8, config: SPRING_PRESETS.bouncy });
 			showToast("Post link copied.");
 		} catch {
 			showToast("Could not copy link.", "error");
@@ -446,6 +454,10 @@ function createFeedSaveButton(post: CommunityPost): HTMLButtonElement {
 				button.classList.toggle("border-border", !saved);
 				const svg = button.querySelector("svg");
 				svg?.classList.toggle("fill-current", saved);
+				springPop(button, {
+					scaleFrom: 0.78,
+					config: SPRING_PRESETS.bouncy,
+				});
 			},
 		});
 	});

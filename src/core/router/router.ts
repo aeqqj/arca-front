@@ -82,6 +82,7 @@ async function renderRoute() {
 	const route = Object.hasOwn(routes, path) ? routes[path] : routes[404];
 	if (route.access === "public") {
 		route.page();
+		animatePageContent();
 		return;
 	}
 
@@ -114,6 +115,7 @@ async function renderRoute() {
 			return;
 		}
 		route.page();
+		animatePageContent();
 	} catch {
 		if (request !== navigation) return;
 		const message = showRouteMessage(
@@ -127,6 +129,21 @@ async function renderRoute() {
 		retry.addEventListener("click", urlLocationHandler);
 		message.append(retry);
 	}
+}
+
+function animatePageContent() {
+	const app = document.querySelector<HTMLDivElement>("#app");
+	if (!app) return;
+	const target =
+		app.querySelector<HTMLElement>(
+			".community-scroll > :not(.arca-topo-wrap):not([data-page-watermark])",
+		) ??
+		app.querySelector<HTMLElement>(
+			".arca-auth-canvas > :not(.arca-topo-wrap):not([data-page-watermark])",
+		) ??
+		app.querySelector<HTMLElement>(".admin-page-content > *") ??
+		app.querySelector<HTMLElement>("main");
+	target?.classList.add("arca-page-enter");
 }
 
 function showRouteMessage(text: string): HTMLElement {
