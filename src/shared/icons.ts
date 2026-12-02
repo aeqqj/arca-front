@@ -53,6 +53,7 @@ import {
 	Maximize2,
 	Keyboard,
 	Trash2,
+	SquareCode,
 } from "lucide";
 
 export function initIcons(
@@ -114,6 +115,7 @@ export function initIcons(
 			Maximize2,
 			Keyboard,
 			Trash2,
+			SquareCode,
 		},
 	});
 }

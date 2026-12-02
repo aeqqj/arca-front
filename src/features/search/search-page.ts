@@ -223,7 +223,7 @@ export function renderFeed(path: "/" | "/search") {
 			if (posts.length) {
 				results.replaceChildren(
 					...posts.map((post, index) => {
-						const card = createPostCard(post);
+						const card = createPostCard(post, false, query);
 						card.classList.add("arca-stagger-in");
 						card.style.animationDelay = `${Math.min(index, 6) * 35}ms`;
 						return card;

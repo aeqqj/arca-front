@@ -123,9 +123,55 @@ function ensureCardMenuListeners() {
 	);
 }
 
+function appendHighlightedText(
+	target: HTMLElement,
+	text: string,
+	query?: string,
+) {
+	const trimmed = query?.trim();
+	if (!trimmed) {
+		target.textContent = text;
+		return;
+	}
+	const terms = Array.from(
+		new Set(
+			trimmed
+				.split(/\s+/)
+				.map((t) => t.trim())
+				.filter((t) => t.length >= 2),
+		),
+	);
+	if (!terms.length) {
+		target.textContent = text;
+		return;
+	}
+	const escaped = terms
+		.sort((a, b) => b.length - a.length)
+		.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+	const regex = new RegExp(`(${escaped.join("|")})`, "gi");
+
+	let lastIndex = 0;
+	let match: RegExpExecArray | null;
+	while ((match = regex.exec(text)) !== null) {
+		if (match.index > lastIndex) {
+			target.append(document.createTextNode(text.slice(lastIndex, match.index)));
+		}
+		const mark = document.createElement("mark");
+		mark.className =
+			"rounded-xs bg-fg-link/20 px-0.5 text-fg1";
+		mark.textContent = match[0];
+		target.append(mark);
+		lastIndex = regex.lastIndex;
+	}
+	if (lastIndex < text.length) {
+		target.append(document.createTextNode(text.slice(lastIndex)));
+	}
+}
+
 export function createPostCard(
 	post: CommunityPost,
 	detail = false,
+	highlightQuery?: string,
 ): HTMLElement {
 	ensureCardMenuListeners();
 
@@ -163,6 +209,9 @@ export function createPostCard(
 		});
 	}
 	article.dataset.postId = String(post.id);
+	if (!detail && post.id > 0) {
+		article.dataset.postHref = postHref(post.id);
+	}
 
 	const headerRow = document.createElement("div");
 	headerRow.className = "flex items-start gap-3.5";
@@ -229,13 +278,13 @@ export function createPostCard(
 	title.className = `font-semibold leading-snug text-fg1 [overflow-wrap:anywhere] ${detail ? "text-2xl" : "text-base sm:text-lg"}`;
 	const titleText = post.title || "Untitled post";
 	if (detail) {
-		title.textContent = titleText;
+		appendHighlightedText(title, titleText, highlightQuery);
 	} else {
 		const link = document.createElement("a");
 		link.href = postHref(post.id);
 		link.className =
 			"hover:text-fg-link hover:underline focus-visible:underline";
-		link.textContent = titleText;
+		appendHighlightedText(link, titleText, highlightQuery);
 		title.append(link);
 	}
 
@@ -247,10 +296,13 @@ export function createPostCard(
 		const body = document.createElement("p");
 		body.className =
 			"whitespace-pre-wrap text-sm leading-6 text-fg3 [overflow-wrap:anywhere]";
-		body.textContent = detail
+		const snippet = detail
 			? htmlToText(post.content)
 			: htmlToTextSnippet(post.content);
-		if (body.textContent) article.append(body);
+		if (snippet) {
+			appendHighlightedText(body, snippet, highlightQuery);
+			article.append(body);
+		}
 	}
 
 	if (!detail) {

@@ -362,7 +362,12 @@ function renderPostBodyWithCodeBlocks(rawHtml: string): HTMLElement {
 	const container = document.createElement("div");
 	container.className = "flex flex-col gap-3.5";
 
-	const plain = htmlToText(rawHtml);
+	// Preserve Lexical inline <code> elements as backtick spans before htmlToText
+	const withInlineMarkers = rawHtml.replace(
+		/<code(?:\s[^>]*)?>([\s\S]*?)<\/code>/gi,
+		(_m, inner: string) => `\`${inner}\``,
+	);
+	const plain = htmlToText(withInlineMarkers);
 	if (!plain) return container;
 
 	const codePattern = /```([\w+-]*)\n?([\s\S]*?)```/g;
@@ -375,7 +380,23 @@ function renderPostBodyWithCodeBlocks(rawHtml: string): HTMLElement {
 		const p = document.createElement("p");
 		p.className =
 			"whitespace-pre-wrap text-base leading-7 text-fg3 [overflow-wrap:anywhere]";
-		p.textContent = trimmed;
+		const inlineCodePattern = /`([^`\n]+)`/g;
+		let pos = 0;
+		let inlineMatch: RegExpExecArray | null;
+		while ((inlineMatch = inlineCodePattern.exec(trimmed)) !== null) {
+			if (inlineMatch.index > pos) {
+				p.append(document.createTextNode(trimmed.slice(pos, inlineMatch.index)));
+			}
+			const codeEl = document.createElement("code");
+			codeEl.className =
+				"rounded-xs border border-border bg-bg3 px-1.5 py-0.5 font-mono text-[0.875em] text-fg1";
+			codeEl.textContent = inlineMatch[1];
+			p.append(codeEl);
+			pos = inlineCodePattern.lastIndex;
+		}
+		if (pos < trimmed.length) {
+			p.append(document.createTextNode(trimmed.slice(pos)));
+		}
 		container.append(p);
 	};
 

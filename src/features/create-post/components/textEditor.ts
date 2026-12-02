@@ -100,6 +100,9 @@ export function textEditor(): string {
 					<button type="button" data-cmd="code" class="toolbar-btn" aria-label="Inline code" title="Inline code">
 						<i data-lucide="code" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
+					<button type="button" data-cmd="code-block" class="toolbar-btn" aria-label="Code block" title="Code block">
+						<i data-lucide="square-code" class="w-4 h-4" aria-hidden="true"></i>
+					</button>
 
 					<div class="w-px h-5 bg-separator mx-1" aria-hidden="true"></div>
 
@@ -247,7 +250,8 @@ export function initTextEditor(): LexicalEditor {
 		}
 	});
 
-	const toolbar = root.parentElement?.querySelector(".toolbar");
+	const wrapper = root.closest(".text-editor-wrapper") ?? root.parentElement;
+	const toolbar = wrapper?.querySelector(".toolbar");
 
 	toolbar?.addEventListener("click", (e) => {
 		const btn = (e.target as HTMLElement).closest<HTMLElement>(
@@ -277,6 +281,16 @@ export function initTextEditor(): LexicalEditor {
 				break;
 			case "code":
 				editor.dispatchCommand(FORMAT_TEXT_COMMAND, "code");
+				break;
+			case "code-block":
+				editor.update(() => {
+					const selection = $getSelection();
+					if (!$isRangeSelection(selection)) return;
+					const selectedText = selection.getTextContent().trim();
+					const body = selectedText || "// code here";
+					const fenced = `\`\`\`\n${body}\n\`\`\``;
+					selection.insertRawText(fenced);
+				});
 				break;
 			case "bullet-list":
 				editor.update(() => {
@@ -330,7 +344,7 @@ export function initTextEditor(): LexicalEditor {
 		editor.focus();
 	});
 
-	const blockSelect = root.parentElement?.querySelector<HTMLSelectElement>(
+	const blockSelect = wrapper?.querySelector<HTMLSelectElement>(
 		'[data-cmd="block-type"]',
 	);
 
