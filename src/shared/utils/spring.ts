@@ -79,7 +79,8 @@ export function animateSpring(options: {
 		}
 
 		const isSettled =
-			Math.abs(velocity) < precision && Math.abs(position - to) < precision;
+			Math.abs(velocity) < precision &&
+			Math.abs(position - to) < precision;
 
 		if (isSettled) {
 			onUpdate(to);
