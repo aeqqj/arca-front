@@ -4,6 +4,7 @@ import {
 	invalidateSessionUser,
 	type SessionUser,
 } from "../../../core/auth/session.ts";
+import { openImageCropModal } from "../../../shared/components/imageCropModal.ts";
 import { showToast } from "../../../shared/components/toast.ts";
 
 export const profileButtonStyle =
@@ -353,11 +354,30 @@ export function bindProfileMediaControls(
 			);
 			return;
 		}
+		input.value = "";
+
+		const cropped = await openImageCropModal(
+			file,
+			kind === "profile-picture"
+				? {
+						title: "Crop profile picture",
+						aspect: 1,
+						outputWidth: 512,
+						outputHeight: 512,
+					}
+				: {
+						title: "Crop cover image",
+						aspect: 3.5,
+						outputWidth: 1400,
+						outputHeight: 400,
+					},
+		);
+		if (!cropped) return;
 
 		setBusy(true, kind === "cover-picture" ? "Uploading…" : undefined);
 		try {
 			const body = new FormData();
-			body.set("file", file);
+			body.set("file", cropped);
 			const result = await api.put<Record<string, unknown> | undefined>(
 				`/api/v1/user/${user.id}/${kind}`,
 				body,
