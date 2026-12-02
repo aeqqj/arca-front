@@ -585,26 +585,7 @@ function createCardMenu(post: CommunityPost): HTMLElement {
 		if (post.id > 0) void openSaveToVaultModal(post.id);
 	});
 
-	const copyBtn = document.createElement("button");
-	copyBtn.type = "button";
-	copyBtn.setAttribute("role", "menuitem");
-	copyBtn.className = "arca-menu-item min-h-8 text-xs";
-	copyBtn.textContent = "Copy link";
-	copyBtn.addEventListener("click", async () => {
-		try {
-			const fullUrl = new URL(
-				postHref(post.id),
-				window.location.origin,
-			).href;
-			await navigator.clipboard.writeText(fullUrl);
-			showToast("Post link copied.");
-			closeCardMenus();
-		} catch {
-			showToast("Could not copy link.", "error");
-		}
-	});
-
-	panel.append(openLink, saveBtn, copyBtn);
+	panel.append(openLink, saveBtn);
 	wrapper.append(trigger, panel);
 	return wrapper;
 }
