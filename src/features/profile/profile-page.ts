@@ -2,23 +2,32 @@ import { api, ApiError } from "../../core/api/api.ts";
 import { USER } from "../../core/api/endpoints.ts";
 import { getCurrentUser, type SessionUser } from "../../core/auth/session.ts";
 import { header } from "../../shared/components/header.ts";
+import { pageWatermark } from "../../shared/components/pageWatermark.ts";
+import { refreshProfileMenuAvatar } from "../../shared/components/profileMenu.ts";
 import { initIcons } from "../../shared/icons.ts";
-import { announcements } from "./components/announcements.ts";
-import { mountProfileEditor } from "./components/profile-editor.ts";
 import {
-	loadProfilePosts,
-	loadSavedPosts,
-} from "./components/profile-posts.ts";
+	announcements,
+	loadAnnouncements,
+} from "../home/components/announcements.ts";
+import { loadTrending, trending } from "../home/components/trending.ts";
+import { mountProfileEditor } from "./components/profile-editor.ts";
+import { loadProfilePosts } from "./components/profile-posts.ts";
 import { renderProfileTemplate } from "./components/profile-template.ts";
 import {
+	bindProfileMediaControls,
 	profile,
 	profileButtonStyle,
 	updateProfileSummary,
 } from "./components/profile.ts";
-import { trending } from "./components/trending.ts";
 import { isProfileId, type ProfileStats } from "./profile-data.ts";
 
 export function ProfilePage() {
+	const params = new URLSearchParams(window.location.search);
+	if (params.get("tab") === "saved") {
+		window.history.replaceState({}, "", "/saved");
+		window.dispatchEvent(new PopStateEvent("popstate"));
+		return;
+	}
 	const app = document.querySelector<HTMLDivElement>("#app")!;
 	renderProfileTemplate(
 		app,
@@ -28,20 +37,22 @@ export function ProfilePage() {
 				<div class="community-scroll text-fg1">
 					<div class="feed-layout">
 						<main
-							class="flex w-full min-w-0 max-w-2xl flex-col gap-4"
+							class="flex w-full min-w-0 flex-col gap-5"
 							data-profile-page
 						></main>
 						<div class="feed-rail">
 							${announcements()} ${trending()}
 						</div>
 					</div>
+					${pageWatermark("PROFILE")}
 				</div>
 			</div>
 		`,
 	);
 	initIcons();
+	void loadAnnouncements(app);
+	void loadTrending(app);
 	const host = app.querySelector<HTMLElement>("[data-profile-page]")!;
-	const params = new URLSearchParams(window.location.search);
 	const requested = params.get("id");
 	const id = requested === null ? null : Number(requested);
 	if (requested !== null && (!/^\d+$/.test(requested) || !isProfileId(id))) {
@@ -92,7 +103,7 @@ export function ProfilePage() {
 		renderProfileTemplate(
 			host,
 			/* HTML */ `
-				${profile()}
+				${profile(own)}
 				<div id="profile-editor" hidden></div>
 				<div data-profile-sections></div>
 				<section
@@ -102,6 +113,7 @@ export function ProfilePage() {
 				></section>
 			`,
 		);
+		initIcons(host);
 		updateProfileSummary(host, user);
 		const stats = host.querySelector<HTMLElement>("[data-profile-stats]")!;
 		void loadStats(stats, user.id);
@@ -110,48 +122,34 @@ export function ProfilePage() {
 		)!;
 		const posts = host.querySelector<HTMLElement>("[data-profile-posts]")!;
 		if (own) {
-			mountProfileEditor(
+			let editor: { syncUser: (next: SessionUser) => void } | null = null;
+			const media = bindProfileMediaControls(
+				host,
+				user,
+				(next, forceReload) => {
+					editor?.syncUser(next);
+					updateProfileSummary(host, next, forceReload);
+					refreshProfileMenuAvatar(next);
+				},
+			);
+			editor = mountProfileEditor(
 				host.querySelector<HTMLElement>("[data-profile-actions]")!,
 				host.querySelector<HTMLElement>("#profile-editor")!,
 				user,
-				(next) => updateProfileSummary(host, next),
+				(next) => {
+					media.syncUser(next);
+					updateProfileSummary(host, next);
+					refreshProfileMenuAvatar(next);
+				},
 			);
-			const saved = params.get("tab") === "saved";
-			sections.append(profileNavigation(saved));
-			if (saved) {
-				posts.setAttribute("aria-label", "Saved posts");
-				void loadSavedPosts(posts);
-				return;
-			}
-		} else {
-			const heading = document.createElement("h2");
-			heading.className =
-				"border-b border-border pb-3 text-title-md font-medium";
-			heading.textContent = "Posts";
-			sections.append(heading);
 		}
+		const heading = document.createElement("h2");
+		heading.className =
+			"border-b border-border pb-3 text-title-md font-medium";
+		heading.textContent = "Posts";
+		sections.append(heading);
 		void loadProfilePosts(posts, user.id, own);
 	}
-}
-
-function profileNavigation(saved: boolean) {
-	const nav = document.createElement("nav");
-	nav.className = "flex flex-wrap gap-4 border-b border-border px-4";
-	nav.setAttribute("aria-label", "Profile sections");
-	for (const [isSaved, label, href] of [
-		[false, "My posts", "/profile"],
-		[true, "Saved posts", "/profile?tab=saved"],
-	] as const) {
-		const link = document.createElement("a");
-		link.href = href;
-		link.dataset.profileTab = "";
-		link.textContent = label;
-		link.className =
-			"border-b-2 border-transparent px-1 py-3 text-body-md font-medium text-fg4 hover:text-fg1 aria-[current=page]:border-fg-link aria-[current=page]:text-fg1";
-		if (saved === isSaved) link.setAttribute("aria-current", "page");
-		nav.append(link);
-	}
-	return nav;
 }
 
 function status(text: string) {
@@ -189,15 +187,19 @@ async function loadStats(host: HTMLElement, userId: number) {
 			throw new Error("Invalid statistics response.");
 		}
 		const format = new Intl.NumberFormat();
-		const labels = [
-			`${format.format(counts[0])} approved ${counts[0] === 1 ? "post" : "posts"}`,
-			`${format.format(counts[1])} ${counts[1] === 1 ? "upvote" : "upvotes"} received`,
-			`${format.format(counts[2])} ${counts[2] === 1 ? "downvote" : "downvotes"} received`,
+		const items: [number, string][] = [
+			[counts[0], counts[0] === 1 ? "approved post" : "approved posts"],
+			[counts[1], counts[1] === 1 ? "upvote" : "upvotes"],
+			[counts[2], counts[2] === 1 ? "downvote" : "downvotes"],
 		];
 		host.replaceChildren(
-			...labels.map((text) => {
+			...items.map(([count, label]) => {
 				const item = document.createElement("span");
-				item.textContent = text;
+				item.className = "inline-flex items-baseline gap-1";
+				const value = document.createElement("strong");
+				value.className = "font-semibold tabular-nums text-fg1";
+				value.textContent = format.format(count);
+				item.append(value, ` ${label}`);
 				return item;
 			}),
 		);

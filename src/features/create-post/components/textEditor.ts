@@ -41,20 +41,23 @@ export function textEditor(): string {
 			<div class="border border-border rounded-xs overflow-hidden">
 				<div
 					class="toolbar flex items-center gap-1 px-3 py-2 border-b border-border flex-wrap bg-bg3"
+					role="toolbar"
+					aria-label="Formatting options"
 				>
-					<button type="button" data-cmd="undo" class="toolbar-btn">
-						<i data-lucide="undo2" class="w-4 h-4"></i>
+					<button type="button" data-cmd="undo" class="toolbar-btn" aria-label="Undo" title="Undo">
+						<i data-lucide="undo2" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
-					<button type="button" data-cmd="redo" class="toolbar-btn">
-						<i data-lucide="redo2" class="w-4 h-4"></i>
+					<button type="button" data-cmd="redo" class="toolbar-btn" aria-label="Redo" title="Redo">
+						<i data-lucide="redo2" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
 
-					<div class="w-px h-5 bg-separator mx-1"></div>
+					<div class="w-px h-5 bg-separator mx-1" aria-hidden="true"></div>
 
 					<div class="relative toolbar-select">
 						<select
 							data-cmd="block-type"
-							class="appearance-none pr-6 cursor-pointer"
+							aria-label="Text block style"
+							class="appearance-none min-h-8 pr-6 cursor-pointer bg-transparent"
 						>
 							<option value="paragraph">Paragraph</option>
 							<option value="h1">Heading 1</option>
@@ -64,62 +67,98 @@ export function textEditor(): string {
 						<i
 							data-lucide="chevron-down"
 							class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4"
+							aria-hidden="true"
 						></i>
 					</div>
 
-					<div class="w-px h-5 bg-separator mx-1"></div>
+					<div class="w-px h-5 bg-separator mx-1" aria-hidden="true"></div>
 
-					<button type="button" data-cmd="bold" class="toolbar-btn">
-						<i data-lucide="bold" class="w-4 h-4"></i>
+					<button type="button" data-cmd="bold" class="toolbar-btn" aria-label="Bold" title="Bold">
+						<i data-lucide="bold" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
-					<button type="button" data-cmd="italic" class="toolbar-btn">
-						<i data-lucide="italic" class="w-4 h-4"></i>
+					<button type="button" data-cmd="italic" class="toolbar-btn" aria-label="Italic" title="Italic">
+						<i data-lucide="italic" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
 					<button
 						type="button"
 						data-cmd="underline"
 						class="toolbar-btn"
+						aria-label="Underline"
+						title="Underline"
 					>
-						<i data-lucide="underline" class="w-4 h-4"></i>
+						<i data-lucide="underline" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
 					<button
 						type="button"
 						data-cmd="strikethrough"
 						class="toolbar-btn"
+						aria-label="Strikethrough"
+						title="Strikethrough"
 					>
-						<i data-lucide="strikethrough" class="w-4 h-4"></i>
+						<i data-lucide="strikethrough" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
-					<button type="button" data-cmd="code" class="toolbar-btn">
-						<i data-lucide="code" class="w-4 h-4"></i>
+					<button type="button" data-cmd="code" class="toolbar-btn" aria-label="Inline code" title="Inline code">
+						<i data-lucide="code" class="w-4 h-4" aria-hidden="true"></i>
+					</button>
+					<button type="button" data-cmd="code-block" class="toolbar-btn" aria-label="Code block" title="Code block">
+						<i data-lucide="square-code" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
 
-					<div class="w-px h-5 bg-separator mx-1"></div>
+					<div class="w-px h-5 bg-separator mx-1" aria-hidden="true"></div>
 
 					<button
 						type="button"
 						data-cmd="bullet-list"
 						class="toolbar-btn"
+						aria-label="Bulleted list"
+						title="Bulleted list"
 					>
-						<i data-lucide="list" class="w-4 h-4"></i>
+						<i data-lucide="list" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
 					<button
 						type="button"
 						data-cmd="ordered-list"
 						class="toolbar-btn"
+						aria-label="Numbered list"
+						title="Numbered list"
 					>
-						<i data-lucide="list-ordered" class="w-4 h-4"></i>
+						<i data-lucide="list-ordered" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
-					<button type="button" data-cmd="quote" class="toolbar-btn">
-						<i data-lucide="quote" class="w-4 h-4"></i>
+					<button type="button" data-cmd="quote" class="toolbar-btn" aria-label="Blockquote" title="Blockquote">
+						<i data-lucide="quote" class="w-4 h-4" aria-hidden="true"></i>
 					</button>
 				</div>
 
-				<div
-					id="${EDITOR_ID}"
-					class="editor-input min-h-44 px-4 py-3 text-fg1 outline-none bg-bg2 is-empty text-body-md hover:bg-bg3/60 transition-colors sm:min-h-60"
-					contenteditable="true"
-					data-placeholder="Start typing here..."
-				></div>
+				<div class="relative bg-bg2">
+					<div
+						id="${EDITOR_ID}"
+						class="editor-input min-h-44 overflow-y-auto px-4 pt-3 pb-8 text-fg1 outline-none bg-bg2 is-empty text-body-md hover:bg-bg3/60 transition-colors sm:min-h-60"
+						contenteditable="true"
+						data-placeholder="Start typing here..."
+					></div>
+					<button
+						type="button"
+						data-editor-resize
+						aria-label="Drag to extend description height"
+						title="Drag down to extend"
+						class="absolute right-1.5 bottom-1.5 z-10 grid size-6 cursor-ns-resize place-items-center rounded-xs text-fg5 transition-colors hover:bg-bg4 hover:text-fg2 active:text-fg1"
+					>
+						<svg
+							width="14"
+							height="14"
+							viewBox="0 0 14 14"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.35"
+							stroke-linecap="round"
+							aria-hidden="true"
+						>
+							<path d="M12 4L4 12" />
+							<path d="M12 8L8 12" />
+							<path d="M12 11.5L11.5 12" />
+						</svg>
+					</button>
+				</div>
 			</div>
 		</div>
 	`;
@@ -161,6 +200,47 @@ export function initTextEditor(): LexicalEditor {
 	registerHistory(editor, createEmptyHistoryState(), 300);
 	registerList(editor);
 
+	const resizeHandle = root.parentElement?.querySelector<HTMLButtonElement>(
+		"[data-editor-resize]",
+	);
+	if (resizeHandle) {
+		const minHeight = 176;
+		const maxHeight = 960;
+		resizeHandle.addEventListener("pointerdown", (event) => {
+			event.preventDefault();
+			const startY = event.clientY;
+			const startHeight = root.getBoundingClientRect().height;
+			resizeHandle.setPointerCapture(event.pointerId);
+
+			const onMove = (moveEvent: PointerEvent) => {
+				const next = Math.max(
+					minHeight,
+					Math.min(maxHeight, startHeight + (moveEvent.clientY - startY)),
+				);
+				root.style.height = `${Math.round(next)}px`;
+			};
+			const onUp = (upEvent: PointerEvent) => {
+				resizeHandle.releasePointerCapture(upEvent.pointerId);
+				resizeHandle.removeEventListener("pointermove", onMove);
+				resizeHandle.removeEventListener("pointerup", onUp);
+				resizeHandle.removeEventListener("pointercancel", onUp);
+			};
+
+			resizeHandle.addEventListener("pointermove", onMove);
+			resizeHandle.addEventListener("pointerup", onUp);
+			resizeHandle.addEventListener("pointercancel", onUp);
+		});
+
+		resizeHandle.addEventListener("keydown", (event) => {
+			if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+			event.preventDefault();
+			const current = root.getBoundingClientRect().height;
+			const delta = event.key === "ArrowDown" ? 40 : -40;
+			const next = Math.max(minHeight, Math.min(maxHeight, current + delta));
+			root.style.height = `${Math.round(next)}px`;
+		});
+	}
+
 	editor.update(() => {
 		const rootNode = $getRoot();
 		if (rootNode.getFirstChild() === null) {
@@ -170,7 +250,8 @@ export function initTextEditor(): LexicalEditor {
 		}
 	});
 
-	const toolbar = root.parentElement?.querySelector(".toolbar");
+	const wrapper = root.closest(".text-editor-wrapper") ?? root.parentElement;
+	const toolbar = wrapper?.querySelector(".toolbar");
 
 	toolbar?.addEventListener("click", (e) => {
 		const btn = (e.target as HTMLElement).closest<HTMLElement>(
@@ -200,6 +281,16 @@ export function initTextEditor(): LexicalEditor {
 				break;
 			case "code":
 				editor.dispatchCommand(FORMAT_TEXT_COMMAND, "code");
+				break;
+			case "code-block":
+				editor.update(() => {
+					const selection = $getSelection();
+					if (!$isRangeSelection(selection)) return;
+					const selectedText = selection.getTextContent().trim();
+					const body = selectedText || "// code here";
+					const fenced = `\`\`\`\n${body}\n\`\`\``;
+					selection.insertRawText(fenced);
+				});
 				break;
 			case "bullet-list":
 				editor.update(() => {
@@ -253,7 +344,7 @@ export function initTextEditor(): LexicalEditor {
 		editor.focus();
 	});
 
-	const blockSelect = root.parentElement?.querySelector<HTMLSelectElement>(
+	const blockSelect = wrapper?.querySelector<HTMLSelectElement>(
 		'[data-cmd="block-type"]',
 	);
 

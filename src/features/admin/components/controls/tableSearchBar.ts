@@ -31,7 +31,7 @@ export function tableSearchBar({
 				aria-label="${escapeAttribute(
 					placeholder.replace(/\.{3}$|…$/, ""),
 				)}"
-				class="w-full pl-9 pr-2 py-2 rounded-xs border border-border bg-bg1 text-sm outline-none text-fg3 focus:border-fg4/40 placeholder:text-fg-placeholder hover:bg-bg2/90 transition-colors"
+				class="min-h-10 w-full rounded-xs border border-border bg-bg1 py-2 pl-9 pr-3 text-body-md text-fg2 outline-none transition-colors placeholder:text-fg-placeholder hover:bg-bg2/90 focus:border-fg4/40"
 			/>
 		</div>
 	`;

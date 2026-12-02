@@ -15,18 +15,18 @@ export function adminSideBar() {
 
 	return /* HTML */ `
 		<aside
-			class="flex h-full w-14 shrink-0 flex-col border-r border-border bg-bg1 text-fg5 sm:w-16 lg:w-56"
+			class="flex h-full w-14 shrink-0 flex-col border-r border-border bg-bg1 text-fg5 sm:w-16 lg:w-64"
 		>
 			<div
-				class="flex h-16 w-full items-center justify-center border-b border-border lg:justify-start lg:px-5"
+				class="flex h-16 w-full items-center justify-center border-b border-border lg:justify-start lg:px-6"
 			>
 				<a
 					href="/"
-					class="font-bold text-fg1 cursor-pointer hover:text-fg2 transition-colors"
+					class="inline-flex items-center text-xl font-bold tracking-tight text-fg1 transition-colors hover:text-fg2 sm:text-2xl"
 					>arca</a
 				>
 			</div>
-			<nav aria-label="Admin" class="flex flex-col gap-1 px-2 py-4 lg:px-3">
+			<nav aria-label="Admin" class="flex flex-col gap-1 px-2 py-4 lg:px-4">
 				${navItems
 					.map((item) => {
 						const isActive = currentPath === item.href;
@@ -35,7 +35,7 @@ export function adminSideBar() {
 								href="${item.href}"
 								title="${item.label}"
 								${isActive ? 'aria-current="page"' : ""}
-								class="flex min-h-10 items-center justify-center gap-3 rounded-md px-2 transition-colors lg:justify-start lg:px-3 ${isActive
+								class="flex min-h-10 items-center justify-center gap-3 rounded-xs px-2 transition-colors lg:justify-start lg:px-3 ${isActive
 									? "bg-bg3 text-fg1"
 									: "text-fg4 hover:bg-bg3/50 hover:text-fg2"}"
 							>
@@ -46,7 +46,12 @@ export function adminSideBar() {
 										? "text-fg2"
 										: "text-fg5"}"
 								></i>
-								<span class="sr-only text-body-md lg:not-sr-only">${item.label}</span>
+								<span class="sr-only text-[15px] lg:not-sr-only">${item.label}</span>
+								${
+									item.href === "/admin/pending-posts"
+										? '<span data-pending-badge hidden class="ml-auto rounded-xs border border-fg-link/30 bg-fg-link/12 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-link"></span>'
+										: ""
+								}
 							</a>
 						`;
 					})

@@ -6,6 +6,7 @@ import type {
 } from "../../core/api/types/auth.ts";
 import { showToast } from "../../shared/components/toast.ts";
 import { initIcons } from "../../shared/icons.ts";
+import { pageWatermark } from "../../shared/components/pageWatermark.ts";
 import { passwordToggle } from "./handler/passwordToggle.ts";
 
 function navigate(path: string) {
@@ -15,41 +16,42 @@ function navigate(path: string) {
 
 export function SignUpPage() {
 	document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
-        <section class="flex-1 flex justify-center items-center select-none text-foreground0 text-fg1">
-            <div class="w-94 flex flex-col gap-6">
-                <div class="flex items-baseline gap-4">
-                    <h3 class="font-semibold text-shadow-lg text-6xl">sign up</h3>
-                </div>
+        <main class="arca-auth-canvas min-h-0 flex-1 overflow-y-auto flex items-center justify-center px-6 py-12 text-fg1">
+            <div class="w-full max-w-[336px] flex flex-col gap-6">
+                <h1 class="text-6xl font-bold tracking-tight leading-none text-fg1">sign up</h1>
                 <form id="sign-up-form" class="flex flex-col gap-6">
-                    <div class="flex flex-col gap-1">
-                        <label for="firstName" class="text-body-lg text-fg2">First name</label>
-                        <input type="text" id="firstName" placeholder="Enter your first name" class="auth-input text-fg2">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div class="flex flex-col gap-1.5">
+                            <label for="firstName" class="text-sm text-fg1">First name</label>
+                            <input type="text" id="firstName" name="firstName" autocomplete="given-name" required placeholder="First name" class="auth-input">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label for="lastName" class="text-sm text-fg1">Last name</label>
+                            <input type="text" id="lastName" name="lastName" autocomplete="family-name" required placeholder="Last name" class="auth-input">
+                        </div>
                     </div>
-                    <div class="flex flex-col gap-1">
-                        <label for="lastName" class="text-body-lg text-fg2">Last name</label>
-                        <input type="text" id="lastName" placeholder="Enter your last name" class="auth-input text-fg2">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="email" class="text-sm text-fg1">Email</label>
+                        <input type="email" id="email" name="email" autocomplete="email" required maxlength="254" placeholder="Enter your email" class="auth-input">
                     </div>
-                    <div class="flex flex-col gap-1">
-                        <label for="email" class="text-body-lg text-fg2">Email</label>
-                        <input type="email" id="email" placeholder="Enter your email" class="auth-input text-fg2">
-                    </div>
-                    <div class="flex flex-col gap-1 mb-1">
-                        <label for="password" class="text-fg2">Password</label>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="password" class="text-sm text-fg1">Password</label>
                         <div class="relative">
-                            <input type="password" id="password" placeholder="Enter your password" class="auth-input text-fg2 w-full">
-                            <button type="button" id="togglePassword" class="absolute right-4 top-1/2 -translate-y-1/2 text-fg4">
-                                <i data-lucide="eye" class="w-5 h-5 hover:text-fg2 transition-colors"></i>
+                            <input type="password" id="password" name="password" autocomplete="new-password" required placeholder="Enter your password" class="auth-input w-full pr-12">
+                            <button type="button" id="togglePassword" aria-label="Show password" aria-pressed="false" class="absolute right-1.5 top-1/2 -translate-y-1/2 grid size-9 place-items-center rounded-xs text-fg2 hover:text-fg1 transition-colors">
+                                <i data-lucide="eye-closed" class="w-5 h-5" aria-hidden="true"></i>
                             </button>
                         </div>
                     </div>
-                    <p id="auth-message" class="min-h-5 text-sm text-red-400" role="alert" aria-live="polite"></p>
-                    <div class="flex flex-col gap-2">
-                        <button type="submit" class="px-5 py-3 bg-foreground0 bg-fg1 text-base text-bg1 border border-white rounded-xs hover:bg-fg1/90 transition-colors">Sign Up</button>
-                        <p class="w-full text-center text-fg4 text-sm">Already have an account? <a href="/auth/signin" class="underline hover:text-fg2 transition-colors">Sign in </a></p>
+                    <p id="auth-message" class="text-sm text-bad empty:hidden" role="alert" aria-live="polite"></p>
+                    <div class="flex flex-col gap-4 pt-2">
+                        <button type="submit" class="h-12 w-full rounded-xs bg-fg1 px-4 text-sm font-medium text-bg1 transition-all hover:bg-fg2 hover:shadow-[0_0_24px_-6px_rgba(255,255,255,0.45)] disabled:opacity-60">Sign up</button>
+                        <p class="w-full text-center text-xs text-fg3">Already have an account? <a href="/auth/signin" class="text-fg1 underline underline-offset-2 hover:text-fg2 transition-colors">Sign in</a></p>
                     </div>
                 </form>
             </div>
-        </section>
+            ${pageWatermark("ARCA")}
+        </main>
     `;
 	initIcons();
 	passwordToggle();
@@ -74,9 +76,9 @@ export function SignUpPage() {
 		submitButton.disabled = true;
 
 		const registration: RegisterRequest = {
-			first_name: firstNameInput.value,
-			last_name: lastNameInput.value,
-			email: emailInput.value,
+			first_name: firstNameInput.value.trim(),
+			last_name: lastNameInput.value.trim(),
+			email: emailInput.value.trim(),
 			password: passwordInput.value,
 		};
 

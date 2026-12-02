@@ -1,13 +1,34 @@
+import { api } from "../../core/api/api.ts";
 import { initIcons } from "../../shared/icons.ts";
+import { pageWatermark } from "../../shared/components/pageWatermark.ts";
+import { POSTS, requireList } from "./admin-contracts.ts";
 import { pagination } from "./components/controls/pagination.ts";
 import { adminHeader } from "./components/layout/adminHeader.ts";
 import { adminSideBar } from "./components/layout/adminSideBar.ts";
 
 export const PAGE_SIZE = 15;
 export const controlClass =
-	"min-w-0 rounded-xs border border-border bg-bg1 px-3 py-2 text-body-md text-fg2 focus-visible:outline focus-visible:outline-fg4 disabled:opacity-50";
+	"arca-select min-w-0 text-body-md";
 export const buttonClass =
-	"rounded-xs border border-border bg-bg2 px-3 py-1.5 text-body-md text-fg2 hover:bg-bg3 focus-visible:outline focus-visible:outline-fg4 disabled:opacity-40";
+	"inline-flex min-h-10 items-center justify-center rounded-xs border border-border bg-bg2 px-3.5 py-2 text-body-md font-medium text-fg2 transition-colors hover:bg-bg3 focus-visible:outline focus-visible:outline-fg4 disabled:opacity-40";
+export const dangerButtonClass =
+	"inline-flex min-h-10 items-center justify-center rounded-xs border border-bad/40 bg-bad/15 px-3.5 py-2 text-body-md font-medium text-bad transition-colors hover:border-bad/60 hover:bg-bad/25 focus-visible:outline focus-visible:outline-bad disabled:opacity-40";
+
+export function pageHeader(title: string, subtitle: string, actions = "") {
+	return /* HTML */ `
+		<div class="flex flex-wrap items-end justify-between gap-4">
+			<div class="min-w-0">
+				<h2 class="text-2xl font-semibold tracking-tight text-fg1">
+					${escapeHtml(title)}
+				</h2>
+				<p class="mt-1 text-body-md text-fg4">
+					${escapeHtml(subtitle)}
+				</p>
+			</div>
+			${actions ? `<div class="flex flex-wrap items-center gap-2.5">${actions}</div>` : ""}
+		</div>
+	`;
+}
 
 export function escapeHtml(value: unknown): string {
 	return String(value ?? "")
@@ -31,11 +52,56 @@ export function mountAdmin(title: string, content: string): HTMLElement {
 		app,
 		`<div class="h-full flex">${adminSideBar()}
 		<div class="flex flex-col flex-1 min-w-0">${adminHeader(title)}
-		<main class="admin-page-content">${content}</main></div></div>`,
+		<main class="admin-page-content">${content}${pageWatermark(title.toUpperCase())}</main></div></div>`,
 	);
 	const root = app.querySelector("main")!;
 	initIcons(app);
+	void refreshPendingBadge(app);
 	return root;
+}
+
+export async function refreshPendingBadge(
+	scope: ParentNode = document,
+): Promise<void> {
+	const badge = scope.querySelector<HTMLElement>("[data-pending-badge]");
+	if (!badge) return;
+	try {
+		const list = requireList(await api.get(`${POSTS}/pending`));
+		if (!badge.isConnected) return;
+		if (list.length > 0) {
+			badge.textContent = String(list.length);
+			badge.hidden = false;
+			badge.classList.add("hidden", "lg:inline-flex");
+		} else {
+			badge.hidden = true;
+			badge.classList.remove("lg:inline-flex");
+		}
+	} catch {
+		// Silently ignore if pending count cannot be fetched
+	}
+}
+
+export function renderTableSkeleton(
+	table: HTMLElement,
+	columns = 5,
+	rows = 6,
+): void {
+	table.hidden = false;
+	const headerCells = Array.from(
+		{ length: columns },
+		() => `<th><div class="arca-shimmer h-3.5 w-20 rounded-xs"></div></th>`,
+	).join("");
+	const bodyRows = Array.from({ length: rows }, (_, r) => {
+		const cells = Array.from({ length: columns }, (_, c) => {
+			const width = c === 0 ? "w-10" : (r + c) % 2 === 0 ? "w-32" : "w-24";
+			return `<td><div class="arca-shimmer h-4 ${width} rounded-xs"></div></td>`;
+		}).join("");
+		return `<tr>${cells}</tr>`;
+	}).join("");
+	renderMarkup(
+		table,
+		`<table class="data-table" aria-busy="true"><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table>`,
+	);
 }
 
 export function resultsMarkup(title: string) {
@@ -133,25 +199,40 @@ export function formatDate(value?: string | null) {
 export function openDialog(root: HTMLElement, title: string) {
 	const dialog = document.createElement("dialog");
 	dialog.className =
-		"m-auto max-h-[90dvh] w-[min(32rem,calc(100%-2rem))] overflow-auto rounded-xs border border-border bg-bg2 p-5 text-fg2 backdrop:bg-black/60";
+		"arca-modal max-h-[90dvh] w-[min(30rem,calc(100%-2rem))] overflow-auto p-0";
 	dialog.setAttribute("aria-labelledby", "admin-dialog-title");
 	renderMarkup(
 		dialog,
-		`<div class="flex flex-col gap-4"><h2 id="admin-dialog-title" class="text-title-lg">${escapeHtml(title)}</h2>
-		<div data-body class="flex flex-col gap-3"></div><p role="status" data-status class="text-body-md"></p>
-		<div class="flex justify-end" data-footer></div></div>`,
+		`<div class="flex flex-col">
+			<header class="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+				<h2 id="admin-dialog-title" class="text-base font-semibold tracking-tight text-fg1">${escapeHtml(title)}</h2>
+				<button type="button" data-dialog-x aria-label="Close" class="grid size-8 shrink-0 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1">
+					<i data-lucide="x" class="size-4" aria-hidden="true"></i>
+				</button>
+			</header>
+			<div data-body class="flex flex-col gap-3 px-5 py-4 text-sm text-fg3"></div>
+			<p role="status" data-status class="px-5 text-xs text-bad empty:hidden"></p>
+			<div class="flex items-center justify-end gap-2 border-t border-border px-5 py-3.5" data-footer></div>
+		</div>`,
 	);
 	const body = dialog.querySelector<HTMLElement>("[data-body]")!;
+	const footer = dialog.querySelector<HTMLElement>("[data-footer]")!;
 	const status = dialog.querySelector<HTMLElement>("[data-status]")!;
+	const closeBtn = actionButton("Close", () => dialog.close());
+	footer.append(closeBtn);
 	dialog
-		.querySelector("[data-footer]")!
-		.append(actionButton("Close", () => dialog.close()));
+		.querySelector("[data-dialog-x]")
+		?.addEventListener("click", () => dialog.close());
 	let busy = false;
 	dialog.addEventListener("cancel", (event) => {
 		if (busy) event.preventDefault();
 	});
+	dialog.addEventListener("click", (event) => {
+		if (event.target === dialog && !busy) dialog.close();
+	});
 	dialog.addEventListener("close", () => dialog.remove());
 	root.append(dialog);
+	initIcons(dialog);
 	// Let the caller add the dialog's inputs before the browser chooses initial focus.
 	queueMicrotask(() => {
 		if (dialog.isConnected) dialog.showModal();
@@ -191,7 +272,7 @@ export function openDialog(root: HTMLElement, title: string) {
 		else showMessage(status, "");
 		onSuccess();
 	}
-	return { body, status, perform };
+	return { body, footer, status, perform, close: () => dialog.close() };
 }
 
 export function field(

@@ -46,7 +46,77 @@ export function revisionUpdate(
 }
 
 export const MAX_ATTACHMENTS = 3;
+export const MAX_LINKS = 3;
+export const MAX_IMAGE_ATTACHMENTS = 3;
 const MAX_BYTES = 10 * 1024 * 1024;
+
+export function isYoutubeLink(url: string): boolean {
+	try {
+		const parsed = new URL(
+			/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url.trim())
+				? url.trim()
+				: `https://${url.trim()}`,
+		);
+		const host = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+		if (host === "youtu.be") return parsed.pathname.length > 1;
+		if (host === "youtube.com" || host === "m.youtube.com") {
+			if (parsed.pathname === "/watch" && parsed.searchParams.get("v"))
+				return true;
+			return /^\/(?:embed|shorts)\/[^/?#]+/.test(parsed.pathname);
+		}
+		return false;
+	} catch {
+		return false;
+	}
+}
+
+export function isImageFileName(name: string, type = ""): boolean {
+	return type.startsWith("image/") || /\.(?:jpe?g|png|webp|gif)$/i.test(name);
+}
+
+export function validateLinkAddition(
+	existingUrls: readonly string[],
+	candidateUrl: string,
+	hasImageAttachment = false,
+): string | undefined {
+	const hasYoutube = existingUrls.some(isYoutubeLink);
+	const candidateIsYoutube = isYoutubeLink(candidateUrl);
+
+	if (hasYoutube) {
+		return "Posts with a YouTube video can't include additional links. Remove the video first.";
+	}
+	if (candidateIsYoutube) {
+		if (existingUrls.length > 0) {
+			return "Remove existing links before adding a YouTube video.";
+		}
+		if (hasImageAttachment) {
+			return "Remove image attachments before adding a YouTube video.";
+		}
+		return undefined;
+	}
+	if (existingUrls.length >= MAX_LINKS) {
+		return `You can add up to ${MAX_LINKS} links.`;
+	}
+	return undefined;
+}
+
+export function validateImageRule(
+	existingFiles: readonly { name: string; type?: string }[],
+	candidate: { name: string; type?: string },
+	hasYoutubeVideo: boolean,
+): string | undefined {
+	if (!isImageFileName(candidate.name, candidate.type)) return undefined;
+	if (hasYoutubeVideo) {
+		return "Posts with a YouTube video can't include image attachments.";
+	}
+	const existingImages = existingFiles.filter((f) =>
+		isImageFileName(f.name, f.type),
+	).length;
+	if (existingImages >= MAX_IMAGE_ATTACHMENTS) {
+		return `You can attach up to ${MAX_IMAGE_ATTACHMENTS} images per post.`;
+	}
+	return undefined;
+}
 
 export function validateAttachments(
 	retainedCount: number,

@@ -1,5 +1,6 @@
 import { api } from "../api/api.ts";
-import { getCurrentUser } from "../auth/session.ts";
+import { getCurrentUser, getSessionUser } from "../auth/session.ts";
+import { openAuthPromptModal } from "../../shared/components/authPromptModal.ts";
 import { showToast } from "../../shared/components/toast.ts";
 import { routeDecision, safeReturnPath } from "./access.ts";
 import { routes } from "./routes.ts";
@@ -66,6 +67,21 @@ document.addEventListener("click", (e) => {
 	}
 
 	e.preventDefault();
+	const targetPath = url.pathname.replace(/\/+$/, "") || "/";
+	if (!getSessionUser()) {
+		if (targetPath === "/profile") {
+			openAuthPromptModal("view profiles");
+			return;
+		}
+		if (targetPath === "/saved" || targetPath === "/vault") {
+			openAuthPromptModal("access your saved posts");
+			return;
+		}
+		if (targetPath === "/create-post") {
+			openAuthPromptModal("create a post");
+			return;
+		}
+	}
 	const fromPath = window.location.pathname.replace(/\/+$/, "") || "/";
 	const from = fromPath + window.location.search;
 	window.history.pushState({ from }, "", url.href);
@@ -81,7 +97,18 @@ async function renderRoute() {
 	const path = window.location.pathname.replace(/\/+$/, "") || "/";
 	const route = Object.hasOwn(routes, path) ? routes[path] : routes[404];
 	if (route.access === "public") {
+		if (
+			!path.startsWith("/auth/") &&
+			path !== "/reset-password" &&
+			!getSessionUser() &&
+			(localStorage.getItem("accessToken") ||
+				localStorage.getItem("refreshToken"))
+		) {
+			await getCurrentUser().catch(() => null);
+			if (request !== navigation) return;
+		}
 		route.page();
+		animatePageContent();
 		return;
 	}
 
@@ -114,6 +141,7 @@ async function renderRoute() {
 			return;
 		}
 		route.page();
+		animatePageContent();
 	} catch {
 		if (request !== navigation) return;
 		const message = showRouteMessage(
@@ -122,11 +150,26 @@ async function renderRoute() {
 		const retry = document.createElement("button");
 		retry.type = "button";
 		retry.className =
-			"w-fit rounded border border-border px-3 py-2 text-fg1 hover:bg-bg3";
+			"w-fit rounded-xs border border-border px-3 py-2 text-fg1 hover:bg-bg3";
 		retry.textContent = "Try again";
 		retry.addEventListener("click", urlLocationHandler);
 		message.append(retry);
 	}
+}
+
+function animatePageContent() {
+	const app = document.querySelector<HTMLDivElement>("#app");
+	if (!app) return;
+	const target =
+		app.querySelector<HTMLElement>(
+			".community-scroll > :not(.arca-topo-wrap):not([data-page-watermark])",
+		) ??
+		app.querySelector<HTMLElement>(
+			".arca-auth-canvas > :not(.arca-topo-wrap):not([data-page-watermark])",
+		) ??
+		app.querySelector<HTMLElement>(".admin-page-content > *") ??
+		app.querySelector<HTMLElement>("main");
+	target?.classList.add("arca-page-enter");
 }
 
 function showRouteMessage(text: string): HTMLElement {

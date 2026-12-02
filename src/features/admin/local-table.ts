@@ -6,6 +6,7 @@ import {
 	pageCount,
 	renderMarkup,
 	renderPagination,
+	renderTableSkeleton,
 	showMessage,
 } from "./admin-ui.ts";
 
@@ -31,6 +32,7 @@ export function localTable<Row>(
 	const message = root.querySelector<HTMLElement>("[data-message]")!;
 	const pagination = root.querySelector<HTMLElement>("[data-pagination]")!;
 	let rows: Row[] | null = null;
+	let filteredRows: Row[] = [];
 	let page = 1;
 	let revision = 0;
 	let sort: Sort = { field: "id", direction: "asc" };
@@ -49,6 +51,7 @@ export function localTable<Row>(
 						});
 			return sort.direction === "asc" ? comparison : -comparison;
 		});
+		filteredRows = matched;
 		page = Math.min(pageCount(matched.length), page);
 		const visible = matched.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 		table.hidden = false;
@@ -80,10 +83,10 @@ export function localTable<Row>(
 		if (success) showToast(success);
 		const version = ++revision;
 		rows = null;
-		table.hidden = true;
-		table.replaceChildren();
+		filteredRows = [];
 		pagination.replaceChildren();
-		showMessage(message, `Loading ${label}…`);
+		showMessage(message, "");
+		renderTableSkeleton(table, 5, 6);
 		try {
 			const result = await options.fetch();
 			if (version !== revision || !root.isConnected) return;
@@ -93,6 +96,8 @@ export function localTable<Row>(
 			showMessage(message, "");
 		} catch (error) {
 			if (version !== revision || !root.isConnected) return;
+			table.hidden = true;
+			table.replaceChildren();
 			showMessage(
 				message,
 				`Could not load ${label}: ${errorMessage(error)}`,
@@ -112,5 +117,5 @@ export function localTable<Row>(
 			},
 		);
 	}
-	return { load };
+	return { load, getFilteredRows: () => filteredRows };
 }

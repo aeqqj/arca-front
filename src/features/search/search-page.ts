@@ -14,6 +14,15 @@ import {
 	type SearchSort,
 } from "../../shared/handlers/searchNavigation.ts";
 import { initIcons } from "../../shared/icons.ts";
+import {
+	pageWatermark,
+	setPageWatermark,
+} from "../../shared/components/pageWatermark.ts";
+import { bindYoutubeLinks } from "../../shared/handlers/youtubeHandler.ts";
+import {
+	getCourseAbbreviation,
+	getCourseAccentHex,
+} from "../../shared/utils/courseColors.ts";
 import { createPostCard } from "../post/components/communityPost.ts";
 import * as homeAnnouncements from "../home/components/announcements.ts";
 import * as homeTrending from "../home/components/trending.ts";
@@ -55,18 +64,17 @@ export function renderFeed(path: "/" | "/search") {
 				<div class="community-shell">
 					${sideBar()}
 					<div class="community-scroll">
-						<div class="feed-layout">
-							<main class="flex min-w-0 flex-col gap-4">
-								<div
+						<div class="feed-layout gap-x-6 gap-y-4">
+							<div class="min-w-0 xl:col-start-1 xl:row-start-1">
+								${isSearch
+									? `<div
 									class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4"
 								>
 									<div class="min-w-0">
 										<h1
 											class="text-xl font-semibold text-fg1"
 										>
-											${isSearch
-												? "Search results"
-												: "Community feed"}
+											Search results
 										</h1>
 										<p
 											id="feed-query"
@@ -81,13 +89,13 @@ export function renderFeed(path: "/" | "/search") {
 										>
 										<select
 											id="feed-sort"
-											class="rounded-md border border-border bg-bg3 px-2 py-2 text-sm text-fg1"
+											class="arca-select"
 										>
 											${query
 												? '<option value="relevance">Relevant</option>'
 												: ""}
 											<option value="newest">
-												Newest
+												Recent
 											</option>
 											<option value="oldest">
 												Oldest
@@ -97,23 +105,52 @@ export function renderFeed(path: "/" | "/search") {
 											</option>
 										</select>
 									</div>
-								</div>
-								<div
-									id="${isSearch
-										? "search-results"
-										: "home-posts"}"
-									class="flex flex-col gap-3"
-									data-feed-results
-								></div>
-							</main>
+								</div>`
+									: `<div
+									class="flex flex-wrap items-center justify-between gap-3"
+								>
+									<h1 class="sr-only">Community feed</h1>
+									<div class="flex items-center gap-2">
+										<label for="feed-sort" class="sr-only"
+											>Sort posts</label
+										>
+										<select
+											id="feed-sort"
+											class="arca-select-ghost"
+										>
+											<option value="newest">
+												Recent
+											</option>
+											<option value="oldest">
+												Oldest
+											</option>
+											<option value="vote_score">
+												Top
+											</option>
+										</select>
+									</div>
+									<p
+										id="feed-query"
+										class="ml-auto text-right text-xs text-fg4 [overflow-wrap:anywhere]"
+									></p>
+								</div>`}
+							</div>
+							<main
+								id="${isSearch
+									? "search-results"
+									: "home-posts"}"
+								class="flex min-w-0 flex-col gap-3 xl:col-start-1 xl:row-start-2"
+								data-feed-results
+							></main>
 							<aside
-								class="feed-rail"
+								class="feed-rail xl:col-start-2 xl:row-start-2"
 								aria-label="Announcements and trending"
 							>
 								${announcementModule.announcements()}
 								${trendingModule.trending()}
 							</aside>
 						</div>
+						${pageWatermark(isSearch ? "SEARCH" : "ALL")}
 					</div>
 				</div>
 			</div>
@@ -182,11 +219,18 @@ export function renderFeed(path: "/" | "/search") {
 			}
 			const posts = normalizePosts(response.content ?? []);
 			totalPosts = response.total_elements;
-			updateSummary();
+			syncSummaryAndBanner();
 			if (posts.length) {
 				results.replaceChildren(
-					...posts.map((post) => createPostCard(post)),
+					...posts.map((post, index) => {
+						const card = createPostCard(post, false, query);
+						card.classList.add("arca-stagger-in");
+						card.style.animationDelay = `${Math.min(index, 6) * 35}ms`;
+						return card;
+					}),
 				);
+				bindYoutubeLinks(results);
+				initIcons(results);
 			} else {
 				if (query || subjectId) {
 					showStatus(
@@ -238,10 +282,22 @@ export function renderFeed(path: "/" | "/search") {
 		}
 	}
 
-	const loadCourses = bindCourseNavigation(app, path, (course) => {
-		if (!course) return;
-		scope = query ? `Results for “${query}” in ${course}` : course;
+	const syncSummaryAndBanner = () => {
 		updateSummary();
+	};
+
+	const loadCourses = bindCourseNavigation(app, path, (course) => {
+		if (!course) {
+			setPageWatermark(app, isSearch ? "SEARCH" : "ALL");
+			return;
+		}
+		scope = query ? `Results for “${query}” in ${course}` : course;
+		setPageWatermark(
+			app,
+			getCourseAbbreviation(course),
+			getCourseAccentHex(course),
+		);
+		syncSummaryAndBanner();
 	});
 	function loadFeed() {
 		void loadResults();
@@ -260,14 +316,20 @@ function showLoading(container: HTMLElement) {
 			${Array.from(
 				{ length: 2 },
 				() => `
-			<div class="flex flex-col gap-3 rounded-md border border-border bg-bg2 p-4 sm:p-5" aria-hidden="true">
-				<div class="flex items-center gap-2">
-					<span class="size-7 rounded-full bg-bg5"></span>
-					<span class="h-2.5 w-24 rounded bg-bg5"></span>
+			<div class="arca-card flex flex-col gap-3.5 p-4 sm:p-5" aria-hidden="true">
+				<div class="flex items-start gap-3">
+					<span class="arca-shimmer size-12 shrink-0 rounded-xs"></span>
+					<div class="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+						<span class="arca-shimmer h-2.5 w-32 rounded-xs"></span>
+						<span class="arca-shimmer h-4 w-3/4 rounded-xs"></span>
+					</div>
 				</div>
-				<span class="h-4 w-3/5 rounded bg-bg5"></span>
-				<span class="h-2.5 w-4/5 rounded bg-bg4"></span>
-				<span class="h-2.5 w-2/5 rounded bg-bg4"></span>
+				<span class="arca-shimmer h-3 w-full rounded-xs"></span>
+				<span class="arca-shimmer h-3 w-5/6 rounded-xs"></span>
+				<div class="flex items-center justify-between pt-1">
+					<span class="arca-shimmer h-9 w-28 rounded-xs"></span>
+					<span class="arca-shimmer h-6 w-36 rounded-xs"></span>
+				</div>
 			</div>
 		`,
 			).join("")}
@@ -284,10 +346,10 @@ function showStatus(
 ) {
 	const status = document.createElement("div");
 	status.className =
-		"flex min-h-42 items-start gap-4 rounded-md border border-border bg-bg2 p-5 sm:p-6";
+		"arca-card flex min-h-42 items-start gap-4 p-5 sm:p-6";
 	const marker = document.createElement("span");
 	marker.className =
-		"grid size-9 shrink-0 place-items-center rounded-md border border-border bg-bg4 text-fg-link";
+		"grid size-9 shrink-0 place-items-center rounded-xs border border-border bg-bg4 text-fg-link";
 	const glyph = document.createElement("i");
 	glyph.dataset.lucide = icon;
 	glyph.className = "size-4";
@@ -306,7 +368,7 @@ function showStatus(
 	text.textContent = description;
 	message.append(heading, text);
 	action.className =
-		"mt-4 inline-flex w-fit items-center rounded-md border border-border bg-bg4 px-3 py-2 text-sm font-medium text-fg1 hover:bg-bg5";
+		"mt-4 inline-flex w-fit items-center rounded-xs border border-border bg-bg4 px-3 py-2 text-sm font-medium text-fg1 hover:bg-bg5";
 	content.append(message, action);
 	status.append(marker, content);
 	container.replaceChildren(status);

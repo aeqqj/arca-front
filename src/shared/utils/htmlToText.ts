@@ -72,6 +72,21 @@ function collectText(node: Node, output: string[]): void {
 		return;
 	}
 
+	if (element.tagName === "LI") {
+		const parent = element.parentElement;
+		let prefix = "• ";
+		if (parent?.tagName === "OL") {
+			const items = Array.from(parent.children).filter(
+				(c) => c.tagName === "LI",
+			);
+			prefix = `${items.indexOf(element) + 1}. `;
+		}
+		output.push(`\n${prefix}`);
+		for (const child of element.childNodes) collectText(child, output);
+		output.push("\n");
+		return;
+	}
+
 	const isBlock = BLOCK_ELEMENTS.has(element.tagName);
 	if (isBlock) output.push("\n\n");
 	for (const child of element.childNodes) collectText(child, output);

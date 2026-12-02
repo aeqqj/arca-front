@@ -16,13 +16,17 @@ import {
 	actionButton,
 	buttonClass,
 	controlClass,
+	dangerButtonClass,
 	errorMessage,
 	fieldValue,
 	mountAdmin,
 	openDialog,
 	pageCount,
+	pageHeader,
+	refreshPendingBadge,
 	renderMarkup,
 	renderPagination,
+	renderTableSkeleton,
 	resultsMarkup,
 	setOptions,
 	showMessage,
@@ -42,29 +46,40 @@ const filterMarkup = `<select class="${controlClass}" name="department_id" aria-
 
 export function renderPostsScreen(pending: boolean) {
 	const title = pending ? "Pending Posts" : "Posts";
+	const subtitle = pending
+		? "Review submitted posts awaiting moderation before they go live."
+		: "Search, filter, and moderate published and archived posts.";
+	const headerActions = pending
+		? `<button type="button" class="${buttonClass} gap-2" data-refresh>
+				<i data-lucide="refresh-cw" class="size-4 text-fg4" aria-hidden="true"></i>
+				Refresh queue
+			</button>`
+		: "";
 	const root = mountAdmin(
 		title,
-		`<div class="admin-content-stack admin-post-table-layout">
-		<div class="flex min-w-0 flex-col gap-3">
-			<form class="flex flex-wrap items-center gap-3">
-				<div class="flex-1 min-w-48">${tableSearchBar({ id: "posts-search", placeholder: pending ? "Search pending posts…" : "Search title or content…" })}</div>
-				${filterMarkup}
-				${
-					pending
-						? ""
-						: `<select name="status" class="${controlClass}" aria-label="Post status">
-					<option value="APPROVED">Approved</option><option value="PENDING_APPROVAL">Pending approval</option>
-					<option value="REJECTED">Rejected</option><option value="SUPERSEDED">Superseded</option></select>`
-				}
-				<select name="sort" class="${controlClass}" aria-label="Sort posts">
-					${pending ? '<option value="oldest">Oldest first</option><option value="newest">Newest first</option>' : '<option value="">Best match / newest</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="vote_score">Highest vote score</option>'}
-				</select><button type="submit" class="${buttonClass}">Search</button>
-				${pending ? `<button type="button" class="${buttonClass}" data-refresh>Refresh queue</button>` : ""}
-			</form>
-			<div data-filter-status role="status" class="text-body-md text-fg3"></div>
-			${resultsMarkup(title)}
+		`<div class="admin-content-stack flex w-full flex-col gap-6">
+		${pageHeader(title, subtitle, headerActions)}
+		<div class="admin-post-table-layout">
+			<div class="flex min-w-0 flex-col gap-5">
+				<form class="flex flex-wrap items-center gap-3">
+					<div class="flex-1 min-w-48">${tableSearchBar({ id: "posts-search", placeholder: pending ? "Search pending posts…" : "Search title or content…" })}</div>
+					${filterMarkup}
+					${
+						pending
+							? ""
+							: `<select name="status" class="${controlClass}" aria-label="Post status">
+						<option value="APPROVED">Approved</option><option value="PENDING_APPROVAL">Pending approval</option>
+						<option value="REJECTED">Rejected</option><option value="SUPERSEDED">Superseded</option></select>`
+					}
+					<select name="sort" class="${controlClass}" aria-label="Sort posts">
+						${pending ? '<option value="oldest">Oldest first</option><option value="newest">Newest first</option>' : '<option value="">Best match / newest</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="vote_score">Highest vote score</option>'}
+					</select><button type="submit" class="${buttonClass}">Search</button>
+				</form>
+				<div data-filter-status role="status" class="text-body-md text-fg3"></div>
+				${resultsMarkup(title)}
+			</div>
+			<aside id="admin-post-preview" aria-label="Post preview" class="min-h-24 min-w-0 border border-border bg-bg2 rounded-xs overflow-y-auto"${pending ? "" : " hidden"}></aside>
 		</div>
-		<aside id="admin-post-preview" aria-label="Post preview" class="min-h-24 min-w-0 border border-border bg-bg2 rounded-xs overflow-y-auto"${pending ? "" : " hidden"}></aside>
 	</div>`,
 	);
 	const form = root.querySelector("form")!;
@@ -84,6 +99,7 @@ export function renderPostsScreen(pending: boolean) {
 	let page = 1;
 	let revision = 0;
 	let pendingPosts: AdminPost[] | null = null;
+	let currentRows: AdminPost[] = [];
 	let appliedQuery = "";
 	let selection: AdminPost | null = null;
 
@@ -95,7 +111,11 @@ export function renderPostsScreen(pending: boolean) {
 		if (!post) {
 			renderMarkup(
 				preview,
-				'<p class="p-6 text-center text-body-md text-fg5">Select a post to preview</p>',
+				`<p class="p-6 text-center text-body-md text-fg5">${
+					pending
+						? "Select a post to preview · j/k navigate · a approve · r reject"
+						: "Select a post to preview"
+				}</p>`,
 			);
 			return;
 		}
@@ -105,17 +125,24 @@ export function renderPostsScreen(pending: boolean) {
 		const done = (success: string) => {
 			showToast(success);
 			pendingPosts = null;
+			void refreshPendingBadge();
 			void load();
 		};
 		if (post.status === "PENDING_APPROVAL") {
-			actions.append(
-				actionButton("Approve", () => moderate(root, post, true, done)),
-				actionButton("Reject", () => moderate(root, post, false, done)),
+			const approveBtn = actionButton("Approve", () =>
+				moderate(root, post, true, done),
 			);
+			const rejectBtn = actionButton("Reject", () =>
+				moderate(root, post, false, done),
+			);
+			rejectBtn.className = dangerButtonClass;
+			actions.append(approveBtn, rejectBtn);
 		}
-		actions.append(
-			actionButton("Delete post", () => deletePost(root, post, done)),
+		const deleteBtn = actionButton("Delete post", () =>
+			deletePost(root, post, done),
 		);
+		deleteBtn.className = dangerButtonClass;
+		actions.append(deleteBtn);
 		preview.replaceChildren(postFullView(post), actions);
 	}
 
@@ -129,11 +156,11 @@ export function renderPostsScreen(pending: boolean) {
 			q: appliedQuery,
 		};
 		select(null);
-		table.hidden = true;
-		table.replaceChildren();
+		currentRows = [];
 		pagination.replaceChildren();
 		const loading = pending ? "pending posts" : "posts";
-		showMessage(message, `Loading ${loading}…`);
+		showMessage(message, "");
+		renderTableSkeleton(table, 5, 6);
 		try {
 			let rows: AdminPost[];
 			let total: number;
@@ -168,6 +195,7 @@ export function renderPostsScreen(pending: boolean) {
 				}
 				rows = normalizePosts(requireList(result.content));
 			}
+			currentRows = rows;
 			table.hidden = false;
 			renderMarkup(table, postsTable(rows));
 			renderPagination(pagination, page, total, (next) => {
@@ -210,10 +238,71 @@ export function renderPostsScreen(pending: boolean) {
 	search.addEventListener("search", () => {
 		if (!search.value && appliedQuery) applyFilters();
 	});
-	form.querySelector("[data-refresh]")?.addEventListener("click", () => {
+	root.querySelector("[data-refresh]")?.addEventListener("click", () => {
 		pendingPosts = null;
+		void refreshPendingBadge();
 		applyFilters();
 	});
+
+	if (pending) {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (!root.isConnected) {
+				document.removeEventListener("keydown", onKeyDown);
+				return;
+			}
+			if (event.ctrlKey || event.metaKey || event.altKey) return;
+			if (document.querySelector("dialog[open]")) return;
+			const target = event.target;
+			if (
+				target instanceof HTMLElement &&
+				(target.isContentEditable ||
+					target.tagName === "INPUT" ||
+					target.tagName === "TEXTAREA" ||
+					target.tagName === "SELECT")
+			) {
+				return;
+			}
+			if ((event.key === "j" || event.key === "k") && currentRows.length) {
+				event.preventDefault();
+				const idx = selection
+					? currentRows.findIndex((p) => p.id === selection?.id)
+					: -1;
+				const nextIdx =
+					event.key === "j"
+						? idx < currentRows.length - 1
+							? idx + 1
+							: 0
+						: idx > 0
+							? idx - 1
+							: currentRows.length - 1;
+				select(currentRows[nextIdx] ?? null);
+			} else if (
+				event.key === "a" &&
+				selection?.status === "PENDING_APPROVAL"
+			) {
+				event.preventDefault();
+				moderate(root, selection, true, (msg) => {
+					showToast(msg);
+					pendingPosts = null;
+					void refreshPendingBadge();
+					void load();
+				});
+			} else if (
+				event.key === "r" &&
+				selection?.status === "PENDING_APPROVAL"
+			) {
+				event.preventDefault();
+				moderate(root, selection, false, (msg) => {
+					showToast(msg);
+					pendingPosts = null;
+					void refreshPendingBadge();
+					void load();
+				});
+			}
+		};
+		document.addEventListener("keydown", onKeyDown);
+	}
+
 	void loadPostOptions(form, filterStatus);
 	void load();
 }
@@ -295,28 +384,75 @@ async function loadPostOptions(form: HTMLFormElement, status: HTMLElement) {
 	}
 }
 
+const REJECTION_PRESETS = [
+	"Off-topic",
+	"Duplicate post",
+	"Incomplete notes",
+	"Policy violation",
+];
+
 export function moderate(
 	root: HTMLElement,
 	post: AdminPost,
 	approved: boolean,
 	done: (message: string) => void,
 ) {
-	const { body, perform } = openDialog(
+	const { body, footer, perform, close } = openDialog(
 		root,
 		approved ? "Approve post" : "Reject post",
 	);
-	const question = document.createElement("p");
-	question.textContent = approved
-		? `Make “${post.title || "Untitled post"}” visible to users?`
-		: `Reject “${post.title || "Untitled post"}”?`;
-	body.append(question);
+	const formId = `moderate-post-form-${post.id}`;
 	const form = document.createElement("form");
-	form.className = "flex flex-col items-start gap-3";
-	renderMarkup(
-		form,
-		`${approved ? "" : `<label class="flex w-full flex-col gap-1 text-body-md">Rejection reason (optional)<textarea name="reason" class="${controlClass}" rows="4"></textarea></label>`}
-		<button type="submit" class="${buttonClass}">${approved ? "Approve post" : "Reject post"}</button>`,
-	);
+	form.id = formId;
+	form.className = "flex flex-col gap-3.5";
+
+	const summary = document.createElement("div");
+	summary.className =
+		"rounded-xs border border-border bg-bg3/70 px-3.5 py-3 text-sm";
+	const summaryTitle = document.createElement("p");
+	summaryTitle.className = "font-medium text-fg1 [overflow-wrap:anywhere]";
+	summaryTitle.textContent = post.title || "Untitled post";
+	const summaryMeta = document.createElement("p");
+	summaryMeta.className = "mt-1 text-xs text-fg4";
+	summaryMeta.textContent = approved
+		? "This post will be published and visible to all students."
+		: "This post will be rejected and will not appear in the feed.";
+	summary.append(summaryTitle, summaryMeta);
+	form.append(summary);
+
+	if (!approved) {
+		const reasonWrap = document.createElement("div");
+		reasonWrap.className = "flex w-full flex-col gap-2";
+		renderMarkup(
+			reasonWrap,
+			`<div class="flex flex-wrap gap-1.5" data-reason-presets>
+				${REJECTION_PRESETS.map(
+					(preset) =>
+						`<button type="button" data-preset="${preset}" class="rounded-xs border border-border bg-bg3 px-2.5 py-1 text-xs text-fg3 transition-colors hover:border-white/20 hover:bg-bg4 hover:text-fg1">${preset}</button>`,
+				).join("")}
+			</div>
+			<label class="flex w-full flex-col gap-1.5 text-xs font-medium text-fg3">
+				Rejection reason (optional)
+				<textarea name="reason" rows="3" placeholder="Add an optional note for the author…" class="w-full resize-none rounded-xs border border-border bg-bg3 px-3 py-2 text-sm font-normal text-fg1 placeholder:text-fg-placeholder focus-visible:border-fg3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg4"></textarea>
+			</label>`,
+		);
+		const textarea =
+			reasonWrap.querySelector<HTMLTextAreaElement>("textarea[name=reason]");
+		reasonWrap
+			.querySelectorAll<HTMLButtonElement>("[data-preset]")
+			.forEach((btn) => {
+				btn.addEventListener("click", () => {
+					if (!textarea) return;
+					textarea.value = btn.dataset.preset ?? "";
+					textarea.focus();
+				});
+			});
+		if (textarea) {
+			queueMicrotask(() => textarea.focus());
+		}
+		form.append(reasonWrap);
+	}
+
 	form.addEventListener("submit", (event) => {
 		event.preventDefault();
 		const payload = moderationPayload(
@@ -329,6 +465,16 @@ export function moderate(
 		);
 	});
 	body.append(form);
+
+	const cancelBtn = actionButton("Cancel", close);
+	const submitBtn = document.createElement("button");
+	submitBtn.type = "submit";
+	submitBtn.setAttribute("form", formId);
+	submitBtn.className = approved
+		? "inline-flex min-h-10 items-center justify-center rounded-xs border border-good/40 bg-good/15 px-4 py-2 text-body-md font-medium text-good transition-colors hover:border-good/60 hover:bg-good/25 disabled:opacity-40"
+		: dangerButtonClass;
+	submitBtn.textContent = approved ? "Approve post" : "Reject post";
+	footer.replaceChildren(cancelBtn, submitBtn);
 }
 
 function deletePost(
@@ -336,16 +482,17 @@ function deletePost(
 	post: AdminPost,
 	done: (message: string) => void,
 ) {
-	const { body, perform } = openDialog(root, "Delete post");
+	const { body, footer, perform, close } = openDialog(root, "Delete post");
 	const question = document.createElement("p");
-	question.textContent = `Delete “${post.title || "Untitled post"}” and all of its versions?`;
-	body.append(
-		question,
-		actionButton("Delete all versions", () => {
-			void perform(
-				() => api.delete(`${POSTS}/${post.id}`),
-				() => done("Post deleted."),
-			);
-		}),
-	);
+	question.textContent = `Permanently delete “${post.title || "Untitled post"}” and all of its versions? This cannot be undone.`;
+	const cancelBtn = actionButton("Cancel", close);
+	const confirmBtn = actionButton("Delete all versions", () => {
+		void perform(
+			() => api.delete(`${POSTS}/${post.id}`),
+			() => done("Post deleted."),
+		);
+	});
+	confirmBtn.className = dangerButtonClass;
+	body.append(question);
+	footer.replaceChildren(cancelBtn, confirmBtn);
 }

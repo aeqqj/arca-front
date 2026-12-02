@@ -9,6 +9,7 @@ import { ProfilePage } from "../../features/profile/profile-page.ts";
 import { CreatePostPage } from "../../features/create-post/create-post-page.ts";
 import { PostPage } from "../../features/post/post-page.ts";
 import { SearchPage } from "../../features/search/search-page.ts";
+import { VaultPage } from "../../features/vault/vault-page.ts";
 import { AdminPage } from "../../features/admin/pages/dashboard/admin-page.ts";
 import { AdminUsersPage } from "../../features/admin/pages/users/admin-users-page.ts";
 import { AdminPostsPage } from "../../features/admin/pages/posts/admin-posts-page.ts";
@@ -23,6 +24,7 @@ export interface Route {
 export const routes: Record<string, Route> = {
 	"/": {
 		page: HomePage,
+		access: "public",
 	},
 	"/profile": {
 		page: ProfilePage,
@@ -48,9 +50,17 @@ export const routes: Record<string, Route> = {
 	},
 	"/post-page": {
 		page: PostPage,
+		access: "public",
 	},
 	"/search": {
 		page: SearchPage,
+		access: "public",
+	},
+	"/saved": {
+		page: VaultPage,
+	},
+	"/vault": {
+		page: VaultPage,
 	},
 	"/admin": {
 		page: AdminPage,
