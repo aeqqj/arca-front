@@ -370,11 +370,11 @@
 		display: none;
 	}
 	.feed-layout {
-		@apply mx-auto grid w-full max-w-2xl gap-6 xl:max-w-[70rem];
+		@apply mx-auto grid w-full max-w-2xl gap-6 xl:max-w-[76rem];
 	}
 	@media (min-width: 80rem) {
 		.feed-layout {
-			grid-template-columns: minmax(0, 1fr) clamp(21rem, 25vw, 23rem);
+			grid-template-columns: minmax(0, 1fr) clamp(24rem, 28vw, 27rem);
 		}
 	}
 	.feed-rail {
