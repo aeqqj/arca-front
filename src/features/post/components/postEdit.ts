@@ -1,254 +1,600 @@
 import { api } from "../../../core/api/api.ts";
 import { FILE, POST } from "../../../core/api/endpoints.ts";
 import { normalizePost } from "../../../core/api/normalizers.ts";
+import { formatFileSize } from "../../../shared/components/postMedia.ts";
+import { showToast } from "../../../shared/components/toast.ts";
+import { initIcons } from "../../../shared/icons.ts";
 import { htmlToText } from "../../../shared/utils/htmlToText.ts";
 import {
+	getEditorHtmlContent,
+	getEditorTextContent,
+	initTextEditor,
+	setEditorHtmlContent,
+	textEditor,
+} from "../../create-post/components/textEditor.ts";
+import {
+	MAX_ATTACHMENTS,
+	isYoutubeLink,
 	revisionUpdate,
 	revisionUpload,
 	validateAttachments,
+	validateImageRule,
 } from "../post-contract.ts";
 import { postHref, type CommunityPost } from "./communityPost.ts";
+
+const MAX_TITLE_LENGTH = 30;
 
 export function createPostEdit(
 	post: CommunityPost,
 	onRevision: () => void,
 	onBusy: (busy: boolean) => void,
 ) {
-	const panel = document.createElement("section");
-	panel.className =
-		"rounded-xs border border-border bg-bg2 p-4 text-sm sm:p-5";
-	panel.hidden = true;
+	const panel = document.createElement("div");
 	panel.innerHTML = /* HTML */ `
-		<h2 class="text-base font-semibold text-fg1">Edit post</h2>
-		<p class="mt-1 text-fg3">
-			Changes create a new revision that needs approval.
-		</p>
-		<p class="mt-2 text-good empty:hidden" role="status"></p>
-		<a class="mt-2 inline-block text-fg-link underline" hidden
-			>Open pending revision</a
+		<dialog
+			data-post-edit-dialog
+			aria-labelledby="post-edit-heading"
+			class="arca-modal max-h-[90dvh] w-[min(46rem,calc(100%-2rem))]"
 		>
-		<form class="mt-4 flex flex-col gap-4">
-			<fieldset class="flex min-w-0 flex-col gap-4 disabled:opacity-70">
-				<label class="flex flex-col gap-1 text-fg2">
-					Title (up to 30 characters)
-					<input
-						name="title"
-						class="rounded-xs border border-border bg-bg3 p-2 focus-visible:border-fg-link"
-						required
-						maxlength="30"
-					/>
-				</label>
-				<label class="flex flex-col gap-1 text-fg2">
-					Post body (HTML source)
-					<span class="text-fg4"
-						>Edit the text inside the tags to preserve formatting.
-						Leave this field unchanged to keep the original
-						body.</span
+			<div class="flex max-h-[90dvh] flex-col">
+				<header
+					class="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6"
+				>
+					<div class="min-w-0">
+						<h2
+							id="post-edit-heading"
+							class="text-lg font-semibold tracking-tight text-fg1"
+						>
+							Edit post
+						</h2>
+						<p class="mt-0.5 text-xs text-fg4">
+							Changes create a new revision that needs approval.
+						</p>
+					</div>
+					<button
+						type="button"
+						data-close-edit
+						aria-label="Close edit post dialog"
+						class="grid size-9 shrink-0 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1 disabled:opacity-40"
 					>
-					<textarea
-						name="content"
-						rows="8"
-						spellcheck="false"
-						class="w-full rounded-xs border border-border bg-bg3 p-2 font-mono focus-visible:outline-fg-link"
-					></textarea>
-				</label>
-				<fieldset class="flex min-w-0 flex-col gap-1 text-fg2" hidden>
-					<legend class="mb-1">Keep attachments</legend>
-				</fieldset>
-			</fieldset>
-			<label class="flex flex-col gap-1 text-fg2">
-				Add attachments
-				<span class="text-fg4"
-					>JPEG, PNG or PDF. Up to 3 kept and new files combined, with
-					up to 10 MiB of new files.</span
+						<i
+							data-lucide="x"
+							class="size-4"
+							aria-hidden="true"
+						></i>
+					</button>
+				</header>
+
+				<div
+					class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4 sm:px-6"
 				>
-				<input
-					name="files"
-					type="file"
-					accept=".jpg,.jpeg,.png,.pdf"
-					multiple
-					class="w-full rounded-xs border border-border bg-bg3 p-2 focus-visible:border-fg-link"
-				/>
-			</label>
-			<p class="text-bad empty:hidden" role="alert"></p>
-			<div class="flex flex-wrap gap-2">
-				<button
-					type="submit"
-					class="rounded-xs border border-fg-link/40 px-3 py-2 text-fg-link hover:bg-fg-link/10 disabled:opacity-60"
-				>
-					Submit revision
-				</button>
-				<button
-					name="cancel"
-					type="button"
-					class="rounded-xs border border-border px-3 py-2 text-fg2 hover:bg-bg3 disabled:opacity-60"
-				>
-					Cancel
-				</button>
+					<div
+						data-revision-banner
+						hidden
+						class="flex flex-wrap items-center justify-between gap-2 rounded-xs border border-good/30 bg-good/10 px-3.5 py-2.5 text-sm text-good"
+					>
+						<p data-status role="status" class="min-w-0 flex-1"></p>
+						<a
+							data-revision-link
+							hidden
+							class="shrink-0 font-medium text-fg1 underline underline-offset-2 hover:text-fg2"
+							>Open pending revision</a
+						>
+					</div>
+
+					<form class="flex flex-col gap-5">
+						<fieldset
+							data-edit-fields
+							class="flex min-w-0 flex-col gap-5 disabled:opacity-60"
+						>
+							<div class="flex flex-col gap-1.5">
+								<div
+									class="flex items-baseline justify-between gap-2"
+								>
+									<label
+										for="edit-post-title"
+										class="text-xs font-medium text-fg3"
+										>Title</label
+									>
+									<span
+										data-title-count
+										class="font-mono text-xs tabular-nums text-fg4"
+										>0 / ${MAX_TITLE_LENGTH}</span
+									>
+								</div>
+								<input
+									id="edit-post-title"
+									name="title"
+									type="text"
+									required
+									maxlength="${MAX_TITLE_LENGTH}"
+									placeholder="Enter a concise title"
+									class="min-h-10 w-full rounded-xs border border-border bg-bg3 px-3.5 py-2 text-sm text-fg1 placeholder:text-fg-placeholder transition-colors hover:bg-bg4/60 focus-visible:border-fg3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg4"
+								/>
+							</div>
+
+							${textEditor()}
+						</fieldset>
+
+						<div
+							data-attachments-section
+							class="flex flex-col gap-3 border-t border-border pt-4"
+						>
+							<div
+								class="flex flex-wrap items-center justify-between gap-2"
+							>
+								<div class="flex items-baseline gap-2">
+									<span class="text-xs font-medium text-fg3"
+										>Attachments</span
+									>
+									<span
+										data-attachments-count
+										class="font-mono text-xs tabular-nums text-fg5"
+										>0 / ${MAX_ATTACHMENTS}</span
+									>
+								</div>
+								<button
+									type="button"
+									data-add-files
+									class="inline-flex min-h-8 items-center gap-1.5 rounded-xs border border-border bg-bg3 px-2.5 text-xs font-medium text-fg2 transition-colors hover:border-white/16 hover:bg-bg4 hover:text-fg1 disabled:cursor-not-allowed disabled:opacity-40"
+								>
+									<i
+										data-lucide="plus"
+										class="size-3.5"
+										aria-hidden="true"
+									></i>
+									Add files
+								</button>
+								<input
+									type="file"
+									data-files-input
+									accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf"
+									multiple
+									class="sr-only"
+									aria-label="Add attachments"
+								/>
+							</div>
+
+							<div
+								data-existing-files
+								class="grid grid-cols-1 gap-2 sm:grid-cols-2"
+								hidden
+							></div>
+
+							<div
+								data-new-files-dropzone
+								class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-border bg-bg1/50 p-3.5 transition-colors hover:bg-bg3/50"
+							>
+								<p
+									data-dropzone-hint
+									class="text-center text-xs text-fg5"
+								>
+									Drop files here or click Add files · JPEG,
+									PNG (max 1), or PDF (up to 3 total, 10 MiB)
+								</p>
+							</div>
+						</div>
+
+						<p
+							data-error
+							role="alert"
+							class="text-sm text-bad empty:hidden"
+						></p>
+
+						<div
+							class="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4"
+						>
+							<button
+								name="cancel"
+								type="button"
+								class="inline-flex min-h-10 items-center justify-center rounded-xs border border-border bg-bg2 px-4 text-sm font-medium text-fg2 transition-colors hover:bg-bg3 hover:text-fg1 disabled:opacity-50"
+							>
+								Cancel
+							</button>
+							<button
+								type="submit"
+								class="inline-flex min-h-10 items-center justify-center rounded-xs bg-fg1 px-4 text-sm font-medium text-bg1 transition-colors hover:bg-fg2 disabled:cursor-not-allowed disabled:opacity-50"
+							>
+								Submit revision
+							</button>
+						</div>
+					</form>
+				</div>
 			</div>
-		</form>
+		</dialog>
 	`;
-	const form = panel.querySelector("form")!;
-	const editor = form.querySelector("fieldset")!;
-	const attachmentList = editor.querySelector("fieldset")!;
-	const title = editor.querySelector("input")!;
-	const content = editor.querySelector("textarea")!;
-	const files = form.querySelector<HTMLInputElement>('input[name="files"]')!;
-	const save = form.querySelector<HTMLButtonElement>(
+
+	const dialog = panel.querySelector<HTMLDialogElement>(
+		"[data-post-edit-dialog]",
+	)!;
+	const form = dialog.querySelector("form")!;
+	const fields = dialog.querySelector<HTMLFieldSetElement>(
+		"[data-edit-fields]",
+	)!;
+	const titleInput = dialog.querySelector<HTMLInputElement>(
+		"#edit-post-title",
+	)!;
+	const titleCount = dialog.querySelector<HTMLElement>("[data-title-count]")!;
+	const attachmentsSection = dialog.querySelector<HTMLElement>(
+		"[data-attachments-section]",
+	)!;
+	const attachmentsCount = dialog.querySelector<HTMLElement>(
+		"[data-attachments-count]",
+	)!;
+	const existingHost = dialog.querySelector<HTMLElement>(
+		"[data-existing-files]",
+	)!;
+	const dropzone = dialog.querySelector<HTMLElement>(
+		"[data-new-files-dropzone]",
+	)!;
+	const addFilesBtn =
+		dialog.querySelector<HTMLButtonElement>("[data-add-files]")!;
+	const filesInput =
+		dialog.querySelector<HTMLInputElement>("[data-files-input]")!;
+	const saveBtn = form.querySelector<HTMLButtonElement>(
 		'button[type="submit"]',
 	)!;
-	const cancel = form.querySelector<HTMLButtonElement>(
+	const cancelBtn = form.querySelector<HTMLButtonElement>(
 		'button[name="cancel"]',
 	)!;
-	const status = panel.querySelector<HTMLElement>('[role="status"]')!;
-	const error = panel.querySelector<HTMLElement>('[role="alert"]')!;
-	const revisionLink = panel.querySelector("a")!;
-	const keep = (post.files ?? []).map((file) => {
-		const label = document.createElement("label");
-		label.className =
-			"flex items-start gap-2 py-1 [overflow-wrap:anywhere]";
-		const input = document.createElement("input");
-		input.type = "checkbox";
-		input.checked = true;
-		input.className =
-			"mt-0.5 shrink-0 accent-fg-link focus-visible:outline focus-visible:outline-fg-link";
-		label.append(input, document.createTextNode(file.fileName));
-		attachmentList.append(label);
-		return { input, id: file.id };
-	});
-	attachmentList.hidden = keep.length === 0;
-	title.value = post.title ?? "";
-	content.value = post.content ?? "";
-	const initialSource = content.value;
+	const closeBtn =
+		dialog.querySelector<HTMLButtonElement>("[data-close-edit]")!;
+	const banner = dialog.querySelector<HTMLElement>("[data-revision-banner]")!;
+	const statusEl = dialog.querySelector<HTMLElement>("[data-status]")!;
+	const revisionLink = dialog.querySelector<HTMLAnchorElement>(
+		"[data-revision-link]",
+	)!;
+	const errorEl = dialog.querySelector<HTMLElement>("[data-error]")!;
+
+	const postHasYoutube = (post.links ?? []).some((item) =>
+		isYoutubeLink(item.url),
+	);
+	const keptIds = new Set<number>((post.files ?? []).map((f) => f.id));
+	let newFiles: File[] = [];
+	let editorInitialized = false;
+	let initialEditorHtml = "";
 	let revisionRow: number | undefined;
 	let busy = false;
 	let locked = false;
 	let complete = false;
 	let trigger: HTMLButtonElement | undefined;
 
+	const updateTitleCount = () => {
+		titleCount.textContent = `${titleInput.value.length} / ${MAX_TITLE_LENGTH}`;
+	};
+	titleInput.addEventListener("input", updateTitleCount);
+
+	const keptFiles = () =>
+		(post.files ?? []).filter((file) => keptIds.has(file.id));
+
+	const renderAttachmentsUI = () => {
+		const retained = keptFiles();
+		const totalCount = retained.length + newFiles.length;
+		attachmentsCount.textContent = `${totalCount} / ${MAX_ATTACHMENTS}`;
+		addFilesBtn.disabled =
+			busy || locked || complete || totalCount >= MAX_ATTACHMENTS;
+
+		const hasImage = [
+			...retained.map((f) => ({ name: f.fileName, type: f.fileType })),
+			...newFiles.map((f) => ({ name: f.name, type: f.type })),
+		].some((f) => validateImageRule([], f, true) !== undefined);
+		filesInput.accept =
+			postHasYoutube || hasImage
+				? "application/pdf,.pdf"
+				: "image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf";
+
+		// Existing attachments
+		const originalFiles = post.files ?? [];
+		existingHost.hidden = originalFiles.length === 0;
+		existingHost.replaceChildren(
+			...originalFiles.map((file) => {
+				const isKept = keptIds.has(file.id);
+				const chip = document.createElement("div");
+				chip.className = `flex min-w-0 items-center justify-between gap-2.5 rounded-xs border px-3 py-2 transition-colors ${
+					isKept
+						? "border-border bg-bg3/80 text-fg2"
+						: "border-border/50 bg-bg1/50 text-fg5 line-through opacity-60"
+				}`;
+
+				const info = document.createElement("div");
+				info.className = "flex min-w-0 items-center gap-2";
+				const icon = document.createElement("i");
+				icon.dataset.lucide = "file-text";
+				icon.className = "size-4 shrink-0 text-fg4";
+				icon.setAttribute("aria-hidden", "true");
+				const name = document.createElement("span");
+				name.className = "min-w-0 truncate text-xs";
+				name.textContent = file.fileName;
+				info.append(icon, name);
+
+				const toggleBtn = document.createElement("button");
+				toggleBtn.type = "button";
+				toggleBtn.disabled = busy || locked || revisionRow !== undefined;
+				toggleBtn.ariaLabel = isKept
+					? `Remove ${file.fileName}`
+					: `Keep ${file.fileName}`;
+				toggleBtn.className =
+					"shrink-0 rounded-xs px-1.5 py-0.5 text-[11px] font-medium text-fg4 transition-colors hover:bg-bg4 hover:text-fg1 disabled:opacity-40";
+				toggleBtn.textContent = isKept ? "Remove" : "Undo";
+				toggleBtn.addEventListener("click", () => {
+					if (isKept) {
+						keptIds.delete(file.id);
+					} else {
+						if (keptIds.size + newFiles.length >= MAX_ATTACHMENTS) {
+							errorEl.textContent = `You can keep or add up to ${MAX_ATTACHMENTS} attachments in total.`;
+							return;
+						}
+						keptIds.add(file.id);
+					}
+					errorEl.textContent = "";
+					renderAttachmentsUI();
+				});
+
+				chip.append(info, toggleBtn);
+				return chip;
+			}),
+		);
+
+		// New files dropzone
+		if (newFiles.length === 0) {
+			const hint = document.createElement("p");
+			hint.className = "text-center text-xs text-fg5";
+			hint.textContent = postHasYoutube
+				? "PDF only while a YouTube video is attached · up to 3 total"
+				: "Drop files here or click Add files · JPEG, PNG (max 1), or PDF (up to 3 total, 10 MiB)";
+			dropzone.replaceChildren(hint);
+		} else {
+			const grid = document.createElement("div");
+			grid.className = "grid w-full grid-cols-1 gap-2 sm:grid-cols-2";
+			newFiles.forEach((file, index) => {
+				const chip = document.createElement("div");
+				chip.className =
+					"flex min-w-0 items-center justify-between gap-2 rounded-xs border border-border bg-bg3 px-3 py-2";
+				const info = document.createElement("div");
+				info.className = "min-w-0 flex-1";
+				const name = document.createElement("p");
+				name.className = "truncate text-xs font-medium text-fg2";
+				name.textContent = file.name;
+				const size = document.createElement("p");
+				size.className =
+					"font-mono text-[11px] tabular-nums text-fg5";
+				size.textContent = formatFileSize(file.size);
+				info.append(name, size);
+
+				const removeBtn = document.createElement("button");
+				removeBtn.type = "button";
+				removeBtn.disabled = busy || locked || complete;
+				removeBtn.ariaLabel = `Remove ${file.name}`;
+				removeBtn.className =
+					"grid size-6 shrink-0 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg4 hover:text-bad disabled:opacity-40";
+				removeBtn.innerHTML = `<i data-lucide="x" class="size-3.5" aria-hidden="true"></i>`;
+				removeBtn.addEventListener("click", () => {
+					newFiles.splice(index, 1);
+					errorEl.textContent = "";
+					renderAttachmentsUI();
+				});
+
+				chip.append(info, removeBtn);
+				grid.append(chip);
+			});
+			dropzone.replaceChildren(grid);
+		}
+
+		initIcons(attachmentsSection);
+	};
+
+	const addSelectedFiles = (incoming: File[]) => {
+		if (!incoming.length || busy || locked || complete) return;
+		errorEl.textContent = "";
+		const retained = keptFiles();
+		const candidateList = [...newFiles];
+
+		for (const file of incoming) {
+			const imageErr = validateImageRule(
+				[
+					...retained.map((f) => ({
+						name: f.fileName,
+						type: f.fileType,
+					})),
+					...candidateList,
+				],
+				file,
+				postHasYoutube,
+			);
+			if (imageErr) {
+				errorEl.textContent = imageErr;
+				continue;
+			}
+			const nextList = [...candidateList, file];
+			const err = validateAttachments(retained.length, nextList);
+			if (err) {
+				errorEl.textContent = err;
+				break;
+			}
+			candidateList.push(file);
+		}
+		newFiles = candidateList;
+		renderAttachmentsUI();
+	};
+
+	addFilesBtn.addEventListener("click", () => filesInput.click());
+	filesInput.addEventListener("change", () => {
+		const picked = Array.from(filesInput.files ?? []);
+		filesInput.value = "";
+		addSelectedFiles(picked);
+	});
+	dropzone.addEventListener("dragover", (event) => {
+		event.preventDefault();
+		if (!busy && !complete) {
+			dropzone.classList.add("border-fg-link/60", "bg-bg3/70");
+		}
+	});
+	dropzone.addEventListener("dragleave", (event) => {
+		if (
+			event.relatedTarget instanceof Node &&
+			dropzone.contains(event.relatedTarget)
+		) {
+			return;
+		}
+		dropzone.classList.remove("border-fg-link/60", "bg-bg3/70");
+	});
+	dropzone.addEventListener("drop", (event) => {
+		event.preventDefault();
+		dropzone.classList.remove("border-fg-link/60", "bg-bg3/70");
+		addSelectedFiles(Array.from(event.dataTransfer?.files ?? []));
+	});
+
 	function updateControls() {
 		const disabled = busy || locked;
-		editor.disabled = disabled || revisionRow !== undefined;
-		files.disabled = disabled || complete;
-		save.disabled = disabled || complete;
-		save.hidden = complete;
-		cancel.disabled = disabled;
-		cancel.textContent = revisionRow === undefined ? "Cancel" : "Done";
-		save.textContent = busy
+		fields.disabled = disabled || revisionRow !== undefined;
+		saveBtn.disabled = disabled || complete;
+		saveBtn.hidden = complete;
+		cancelBtn.disabled = disabled;
+		closeBtn.disabled = disabled;
+		cancelBtn.textContent = revisionRow === undefined ? "Cancel" : "Done";
+		saveBtn.textContent = busy
 			? revisionRow === undefined
 				? "Submitting…"
 				: "Uploading…"
 			: revisionRow === undefined
 				? "Submit revision"
 				: "Retry upload";
+		renderAttachmentsUI();
 	}
 
-	cancel.addEventListener("click", () => {
+	const closeModal = () => {
+		if (busy || !dialog.open) return;
 		if (revisionRow === undefined) {
-			title.value = post.title ?? "";
-			content.value = initialSource;
-			for (const { input } of keep) input.checked = true;
-			files.value = "";
-			error.textContent = "";
+			titleInput.value = post.title ?? "";
+			updateTitleCount();
+			if (editorInitialized) {
+				setEditorHtmlContent(post.content ?? "");
+				initialEditorHtml = getEditorHtmlContent();
+			}
+			keptIds.clear();
+			for (const file of post.files ?? []) keptIds.add(file.id);
+			newFiles = [];
+			errorEl.textContent = "";
+			renderAttachmentsUI();
 		}
-		panel.hidden = true;
+		dialog.close();
 		trigger?.focus();
+	};
+
+	cancelBtn.addEventListener("click", closeModal);
+	closeBtn.addEventListener("click", closeModal);
+	dialog.addEventListener("cancel", (event) => {
+		if (busy) {
+			event.preventDefault();
+			return;
+		}
+		event.preventDefault();
+		closeModal();
+	});
+	dialog.addEventListener("click", (event) => {
+		if (event.target === dialog) closeModal();
 	});
 
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		if (busy || locked || complete) return;
-		const retainIds = keep
-			.filter(({ input }) => input.checked)
-			.map(({ id }) => id);
-		const uploads = Array.from(files.files ?? []);
-		const invalidFiles = validateAttachments(retainIds.length, uploads);
+
+		const retainIds = [...keptIds];
+		const invalidFiles = validateAttachments(retainIds.length, newFiles);
 		if (invalidFiles) {
-			error.textContent = invalidFiles;
-			files.focus();
+			errorEl.textContent = invalidFiles;
 			return;
 		}
-		if (revisionRow === undefined && !title.value.trim()) {
-			error.textContent = "Enter a title for your post.";
-			title.focus();
+		if (revisionRow === undefined && !titleInput.value.trim()) {
+			errorEl.textContent = "Enter a title for your post.";
+			titleInput.focus();
 			return;
 		}
-		const changedSource = content.value !== initialSource;
-		if (
-			revisionRow === undefined &&
-			changedSource &&
-			!htmlToText(content.value).trim()
-		) {
-			error.textContent = "The post body must contain text.";
-			content.focus();
+
+		const currentHtml = editorInitialized
+			? getEditorHtmlContent()
+			: (post.content ?? "");
+		const changedBody = currentHtml !== initialEditorHtml;
+		const plainBody = editorInitialized
+			? getEditorTextContent().trim()
+			: htmlToText(currentHtml).trim();
+		if (revisionRow === undefined && changedBody && !plainBody) {
+			errorEl.textContent = "The post body must contain text.";
 			return;
 		}
-		if (revisionRow !== undefined && uploads.length === 0) {
-			error.textContent =
-				"Choose files to retry the upload, or select Done.";
-			files.focus();
+		if (revisionRow !== undefined && newFiles.length === 0) {
+			errorEl.textContent =
+				"Add files to retry the upload, or click Done.";
 			return;
 		}
 
 		busy = true;
 		onBusy(true);
 		updateControls();
-		error.textContent = "";
+		errorEl.textContent = "";
+
 		try {
 			if (revisionRow === undefined) {
 				const update = revisionUpdate(post, {
-					title: title.value,
-					content: changedSource
-						? content.value
-						: (post.content ?? ""),
+					title: titleInput.value.trim(),
+					content: changedBody ? currentHtml : (post.content ?? ""),
 					retainIds,
 				});
 				const revision: CommunityPost = normalizePost(
 					await api.put<unknown>(POST.BY_ID(String(post.id)), update),
 				);
-				if (!panel.isConnected) return;
-				if (!Number.isSafeInteger(revision.id) || revision.id <= 0)
+				if (!dialog.isConnected) return;
+				if (!Number.isSafeInteger(revision.id) || revision.id <= 0) {
 					throw new Error("Missing revision ID");
+				}
 				revisionRow = revision.id;
 				revisionLink.href = postHref(revisionRow);
-				status.textContent =
+				statusEl.textContent =
 					revision.version === undefined
 						? "Revision submitted for approval."
 						: `Version ${revision.version} submitted for approval.`;
+				banner.hidden = false;
 				updateControls();
 				onRevision();
 			}
-			if (uploads.length) {
+			if (newFiles.length) {
 				await api.post(
 					FILE.UPLOAD,
-					revisionUpload(revisionRow, uploads),
+					revisionUpload(revisionRow, newFiles),
 				);
-				if (!panel.isConnected) return;
-				status.textContent += " Attachments uploaded.";
+				if (!dialog.isConnected) return;
+				statusEl.textContent += " Attachments uploaded.";
 			}
 			complete = true;
-			files.value = "";
-			files.closest("label")!.hidden = true;
+			newFiles = [];
+			attachmentsSection.hidden = true;
 			revisionLink.hidden = false;
+			showToast("Revision submitted for approval.");
 			revisionLink.focus();
 		} catch (cause) {
-			if (!panel.isConnected) return;
+			if (!dialog.isConnected) return;
 			const reason =
 				cause instanceof Error ? cause.message : "Try again.";
 			if (revisionRow === undefined) {
-				error.textContent = `Could not submit the revision. ${reason}`;
+				errorEl.textContent = `Could not submit the revision. ${reason}`;
 			} else {
+				banner.hidden = false;
 				revisionLink.hidden = false;
-				error.textContent = `The revision was submitted, but the upload could not be confirmed. Check the pending revision or retry the upload. ${reason}`;
+				errorEl.textContent = `The revision was submitted, but the upload could not be confirmed. Check the pending revision or retry the upload. ${reason}`;
 			}
 		} finally {
-			if (panel.isConnected) {
+			if (dialog.isConnected) {
 				busy = false;
 				onBusy(false);
 				updateControls();
 			}
 		}
 	});
+
+	titleInput.value = post.title ?? "";
+	updateTitleCount();
+	initIcons(panel);
+	renderAttachmentsUI();
 
 	return {
 		panel,
@@ -258,8 +604,15 @@ export function createPostEdit(
 		},
 		open(button: HTMLButtonElement) {
 			trigger = button;
-			panel.hidden = false;
-			if (revisionRow === undefined) title.focus();
+			if (!dialog.open) dialog.showModal();
+			if (!editorInitialized) {
+				editorInitialized = true;
+				initTextEditor();
+				initIcons(dialog);
+				setEditorHtmlContent(post.content ?? "");
+				initialEditorHtml = getEditorHtmlContent();
+			}
+			if (revisionRow === undefined) titleInput.focus();
 			else revisionLink.focus();
 		},
 	};
