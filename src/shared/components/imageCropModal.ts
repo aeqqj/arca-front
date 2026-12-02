@@ -20,7 +20,7 @@ export function openImageCropModal(
 		const dialog = document.createElement("dialog");
 		dialog.id = "arca-image-crop-dialog";
 		dialog.setAttribute("aria-labelledby", "image-crop-heading");
-		dialog.className = "arca-modal w-[min(34rem,calc(100%-2rem))]";
+		dialog.className = "arca-modal w-[min(38rem,calc(100%-2rem))]";
 		dialog.innerHTML = /* HTML */ `
 			<div class="flex flex-col">
 				<header
@@ -32,7 +32,7 @@ export function openImageCropModal(
 							class="text-base font-semibold tracking-tight text-fg1"
 						></h2>
 						<p class="mt-0.5 text-xs text-fg4">
-							Drag to reposition and zoom to fit the frame.
+							Drag to reposition and scroll or slide to zoom.
 						</p>
 					</div>
 					<button
@@ -47,48 +47,69 @@ export function openImageCropModal(
 
 				<div class="flex flex-col gap-4 px-5 py-4">
 					<div
-						class="flex items-center justify-center overflow-hidden rounded-xs border border-border bg-bg1 p-4"
+						data-crop-stage
+						class="relative flex h-80 w-full cursor-grab items-center justify-center overflow-hidden rounded-xs border border-border bg-black select-none active:cursor-grabbing sm:h-96"
 					>
+						<img
+							data-crop-img
+							alt="Crop preview"
+							draggable="false"
+							class="pointer-events-none absolute top-1/2 left-1/2 max-w-none select-none"
+						/>
 						<div
 							data-crop-frame
-							class="relative cursor-grab overflow-hidden rounded-xs border border-white/25 bg-black select-none active:cursor-grabbing ${isSquare ? "size-64 sm:size-72" : "w-full"}"
-							style="aspect-ratio: ${options.aspect};"
+							aria-hidden="true"
+							class="pointer-events-none relative z-10 rounded-xs border border-white/80 ${isSquare ? "size-52 sm:size-60" : "w-[88%]"}"
+							style="aspect-ratio: ${options.aspect}; box-shadow: 0 0 0 9999px rgba(7, 7, 8, 0.72);"
 						>
-							<img
-								data-crop-img
-								alt="Crop preview"
-								draggable="false"
-								class="pointer-events-none absolute top-1/2 left-1/2 max-w-none select-none"
-							/>
 							<div
-								aria-hidden="true"
-								class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3"
+								class="absolute inset-0 grid grid-cols-3 grid-rows-3"
 							>
-								<span class="border-r border-b border-white/15"></span>
-								<span class="border-r border-b border-white/15"></span>
-								<span class="border-b border-white/15"></span>
-								<span class="border-r border-b border-white/15"></span>
-								<span class="border-r border-b border-white/15"></span>
-								<span class="border-b border-white/15"></span>
-								<span class="border-r border-white/15"></span>
-								<span class="border-r border-white/15"></span>
+								<span class="border-r border-b border-white/20"></span>
+								<span class="border-r border-b border-white/20"></span>
+								<span class="border-b border-white/20"></span>
+								<span class="border-r border-b border-white/20"></span>
+								<span class="border-r border-b border-white/20"></span>
+								<span class="border-b border-white/20"></span>
+								<span class="border-r border-white/20"></span>
+								<span class="border-r border-white/20"></span>
 								<span></span>
 							</div>
+							<span class="absolute -top-px -left-px size-3 border-t-2 border-l-2 border-white"></span>
+							<span class="absolute -top-px -right-px size-3 border-t-2 border-r-2 border-white"></span>
+							<span class="absolute -bottom-px -left-px size-3 border-b-2 border-l-2 border-white"></span>
+							<span class="absolute -right-px -bottom-px size-3 border-r-2 border-b-2 border-white"></span>
 						</div>
 					</div>
 
-					<div class="flex items-center gap-3">
+					<div class="flex items-center gap-2.5">
 						<span class="text-xs text-fg4">Zoom</span>
+						<button
+							type="button"
+							data-crop-zoom-out
+							aria-label="Zoom out"
+							class="grid size-7 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-sm text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+						>
+							−
+						</button>
 						<input
 							type="range"
 							data-crop-zoom
 							aria-label="Zoom"
 							min="1"
-							max="3"
+							max="4"
 							step="0.01"
 							value="1"
 							class="h-1.5 flex-1 cursor-pointer accent-fg1"
 						/>
+						<button
+							type="button"
+							data-crop-zoom-in
+							aria-label="Zoom in"
+							class="grid size-7 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-sm text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+						>
+							+
+						</button>
 						<span
 							data-crop-zoom-value
 							class="w-10 text-right font-mono text-xs tabular-nums text-fg4"
@@ -123,10 +144,17 @@ export function openImageCropModal(
 		initIcons(dialog);
 		dialog.showModal();
 
+		const stage = dialog.querySelector<HTMLElement>("[data-crop-stage]")!;
 		const frame = dialog.querySelector<HTMLElement>("[data-crop-frame]")!;
 		const img = dialog.querySelector<HTMLImageElement>("[data-crop-img]")!;
 		const zoomInput =
 			dialog.querySelector<HTMLInputElement>("[data-crop-zoom]")!;
+		const zoomOutBtn = dialog.querySelector<HTMLButtonElement>(
+			"[data-crop-zoom-out]",
+		)!;
+		const zoomInBtn = dialog.querySelector<HTMLButtonElement>(
+			"[data-crop-zoom-in]",
+		)!;
 		const zoomLabel = dialog.querySelector<HTMLElement>(
 			"[data-crop-zoom-value]",
 		)!;
@@ -169,14 +197,24 @@ export function openImageCropModal(
 			img.style.width = `${dispW}px`;
 			img.style.height = `${dispH}px`;
 			img.style.transform = `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px))`;
+			zoomInput.value = zoom.toFixed(2);
 			zoomLabel.textContent = `${zoom.toFixed(1)}×`;
+		};
+
+		const setZoom = (nextZoom: number) => {
+			const clamped = Math.max(1, Math.min(4, nextZoom));
+			const ratio = clamped / zoom;
+			zoom = clamped;
+			offsetX *= ratio;
+			offsetY *= ratio;
+			renderTransform();
 		};
 
 		img.addEventListener("load", () => {
 			natW = img.naturalWidth;
 			natH = img.naturalHeight;
-			const fw = frame.clientWidth || 256;
-			const fh = frame.clientHeight || 256;
+			const fw = frame.clientWidth || 240;
+			const fh = frame.clientHeight || 240;
 			baseScale = Math.max(fw / natW, fh / natH);
 			zoom = 1;
 			offsetX = 0;
@@ -187,30 +225,29 @@ export function openImageCropModal(
 		img.src = objectUrl;
 
 		zoomInput.addEventListener("input", () => {
-			zoom = Number(zoomInput.value) || 1;
-			renderTransform();
+			setZoom(Number(zoomInput.value) || 1);
 		});
+		zoomOutBtn.addEventListener("click", () => setZoom(zoom - 0.2));
+		zoomInBtn.addEventListener("click", () => setZoom(zoom + 0.2));
 
-		frame.addEventListener(
+		stage.addEventListener(
 			"wheel",
 			(event) => {
 				event.preventDefault();
-				const delta = event.deltaY < 0 ? 0.1 : -0.1;
-				zoom = Math.max(1, Math.min(3, zoom + delta));
-				zoomInput.value = zoom.toFixed(2);
-				renderTransform();
+				const delta = event.deltaY < 0 ? 0.12 : -0.12;
+				setZoom(zoom + delta);
 			},
 			{ passive: false },
 		);
 
-		frame.addEventListener("pointerdown", (event) => {
+		stage.addEventListener("pointerdown", (event) => {
 			if (event.button !== 0) return;
 			event.preventDefault();
 			const startX = event.clientX;
 			const startY = event.clientY;
 			const startOffX = offsetX;
 			const startOffY = offsetY;
-			frame.setPointerCapture(event.pointerId);
+			stage.setPointerCapture(event.pointerId);
 
 			const onMove = (moveEvent: PointerEvent) => {
 				offsetX = startOffX + (moveEvent.clientX - startX);
@@ -218,16 +255,16 @@ export function openImageCropModal(
 				renderTransform();
 			};
 			const onUp = (upEvent: PointerEvent) => {
-				if (frame.hasPointerCapture(upEvent.pointerId)) {
-					frame.releasePointerCapture(upEvent.pointerId);
+				if (stage.hasPointerCapture(upEvent.pointerId)) {
+					stage.releasePointerCapture(upEvent.pointerId);
 				}
-				frame.removeEventListener("pointermove", onMove);
-				frame.removeEventListener("pointerup", onUp);
-				frame.removeEventListener("pointercancel", onUp);
+				stage.removeEventListener("pointermove", onMove);
+				stage.removeEventListener("pointerup", onUp);
+				stage.removeEventListener("pointercancel", onUp);
 			};
-			frame.addEventListener("pointermove", onMove);
-			frame.addEventListener("pointerup", onUp);
-			frame.addEventListener("pointercancel", onUp);
+			stage.addEventListener("pointermove", onMove);
+			stage.addEventListener("pointerup", onUp);
+			stage.addEventListener("pointercancel", onUp);
 		});
 
 		dialog
