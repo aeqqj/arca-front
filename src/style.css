@@ -322,6 +322,71 @@
 			transform: scale(1);
 		}
 	}
+	.arca-splash-wordmark {
+		animation: arca-splash-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	}
+	.arca-splash-expand {
+		display: inline-block;
+		overflow: hidden;
+		vertical-align: bottom;
+		max-width: 0;
+		opacity: 0;
+		filter: blur(6px);
+		animation: arca-splash-expand 520ms cubic-bezier(0.16, 1, 0.3, 1) 420ms
+			forwards;
+	}
+	.arca-splash-overlay.is-exiting {
+		pointer-events: none;
+		animation: arca-splash-out 400ms cubic-bezier(0.4, 0, 1, 1) forwards;
+	}
+	.arca-splash-overlay.is-exiting .arca-splash-wordmark {
+		animation: arca-splash-wordmark-out 380ms cubic-bezier(0.4, 0, 1, 1)
+			forwards;
+	}
+	@keyframes arca-splash-in {
+		from {
+			opacity: 0;
+			filter: blur(12px);
+			transform: scale(1.08);
+		}
+		to {
+			opacity: 1;
+			filter: blur(0px);
+			transform: scale(1);
+		}
+	}
+	@keyframes arca-splash-expand {
+		from {
+			max-width: 0;
+			opacity: 0;
+			filter: blur(6px);
+		}
+		to {
+			max-width: 3.2ch;
+			opacity: 1;
+			filter: blur(0px);
+		}
+	}
+	@keyframes arca-splash-wordmark-out {
+		from {
+			opacity: 1;
+			filter: blur(0px);
+			transform: scale(1);
+		}
+		to {
+			opacity: 0;
+			filter: blur(10px);
+			transform: scale(1.04);
+		}
+	}
+	@keyframes arca-splash-out {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
+		}
+	}
 	.arca-shimmer {
 		background: linear-gradient(
 			90deg,
