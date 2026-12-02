@@ -27,7 +27,11 @@ import {
 	getCourseGlowColor,
 } from "../../shared/utils/courseColors.ts";
 import { htmlToText } from "../../shared/utils/htmlToText.ts";
-import { postHref, type CommunityPost } from "./components/communityPost.ts";
+import {
+	formatRelativeTime,
+	postHref,
+	type CommunityPost,
+} from "./components/communityPost.ts";
 import { mountPostActions, postStatusLabel } from "./components/postActions.ts";
 
 export function PostPage() {
@@ -302,11 +306,14 @@ function createSinglePostArticle(post: CommunityPost) {
 			const date = document.createElement("time");
 			date.dateTime = post.createdAt;
 			date.className = "text-sm text-fg4";
-			date.textContent = value.toLocaleDateString("en-US", {
+			date.title = value.toLocaleString("en-US", {
 				month: "short",
 				day: "numeric",
 				year: "numeric",
+				hour: "numeric",
+				minute: "2-digit",
 			});
+			date.textContent = formatRelativeTime(post.createdAt);
 			metaCopy.append(date);
 		}
 	}

@@ -44,7 +44,7 @@ export function postHref(rowId: number, sample = false): string {
 	return `/post-page?${sample ? "sample" : "id"}=${encodeURIComponent(rowId)}`;
 }
 
-function formatRelativeTime(iso?: string): string {
+export function formatRelativeTime(iso?: string): string {
 	if (!iso) return "";
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return "";
@@ -53,7 +53,7 @@ function formatRelativeTime(iso?: string): string {
 	const diffHr = Math.floor(diffMin / 60);
 	const diffDay = Math.floor(diffHr / 24);
 	if (diffMin < 1) return "just now";
-	if (diffMin < 60) return `${diffMin}m ago`;
+	if (diffMin < 60) return `${diffMin} ${diffMin === 1 ? "min" : "mins"} ago`;
 	if (diffHr < 24) return `${diffHr} ${diffHr === 1 ? "hour" : "hours"} ago`;
 	if (diffDay < 7) return `${diffDay} ${diffDay === 1 ? "day" : "days"} ago`;
 	return date.toLocaleDateString("en-US", {
