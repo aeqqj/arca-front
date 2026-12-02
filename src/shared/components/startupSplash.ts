@@ -32,7 +32,7 @@ export function runStartupSplash(): void {
 		"arca-splash-overlay fixed inset-0 z-[100] grid place-items-center bg-bg1 select-none";
 	overlay.innerHTML = /* HTML */ `
 		<div
-			class="arca-splash-wordmark flex items-baseline text-5xl font-bold tracking-tight text-fg1 sm:text-6xl"
+			class="arca-splash-wordmark flex items-baseline text-[clamp(4.5rem,14vw,9.5rem)] font-bold leading-none tracking-tight text-fg1"
 		>
 			<span>a</span><span class="arca-splash-expand">rca</span
 			><span class="text-fg-link">.</span>
