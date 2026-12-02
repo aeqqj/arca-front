@@ -199,25 +199,40 @@ export function formatDate(value?: string | null) {
 export function openDialog(root: HTMLElement, title: string) {
 	const dialog = document.createElement("dialog");
 	dialog.className =
-		"arca-modal max-h-[90dvh] w-[min(32rem,calc(100%-2rem))] overflow-auto p-5";
+		"arca-modal max-h-[90dvh] w-[min(30rem,calc(100%-2rem))] overflow-auto p-0";
 	dialog.setAttribute("aria-labelledby", "admin-dialog-title");
 	renderMarkup(
 		dialog,
-		`<div class="flex flex-col gap-4"><h2 id="admin-dialog-title" class="border-b border-border pb-3 text-lg font-semibold tracking-tight text-fg1">${escapeHtml(title)}</h2>
-		<div data-body class="flex flex-col gap-3"></div><p role="status" data-status class="text-body-md empty:hidden"></p>
-		<div class="flex justify-end gap-2 pt-1" data-footer></div></div>`,
+		`<div class="flex flex-col">
+			<header class="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+				<h2 id="admin-dialog-title" class="text-base font-semibold tracking-tight text-fg1">${escapeHtml(title)}</h2>
+				<button type="button" data-dialog-x aria-label="Close" class="grid size-8 shrink-0 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1">
+					<i data-lucide="x" class="size-4" aria-hidden="true"></i>
+				</button>
+			</header>
+			<div data-body class="flex flex-col gap-3 px-5 py-4 text-sm text-fg3"></div>
+			<p role="status" data-status class="px-5 text-xs text-bad empty:hidden"></p>
+			<div class="flex items-center justify-end gap-2 border-t border-border px-5 py-3.5" data-footer></div>
+		</div>`,
 	);
 	const body = dialog.querySelector<HTMLElement>("[data-body]")!;
+	const footer = dialog.querySelector<HTMLElement>("[data-footer]")!;
 	const status = dialog.querySelector<HTMLElement>("[data-status]")!;
+	const closeBtn = actionButton("Close", () => dialog.close());
+	footer.append(closeBtn);
 	dialog
-		.querySelector("[data-footer]")!
-		.append(actionButton("Close", () => dialog.close()));
+		.querySelector("[data-dialog-x]")
+		?.addEventListener("click", () => dialog.close());
 	let busy = false;
 	dialog.addEventListener("cancel", (event) => {
 		if (busy) event.preventDefault();
 	});
+	dialog.addEventListener("click", (event) => {
+		if (event.target === dialog && !busy) dialog.close();
+	});
 	dialog.addEventListener("close", () => dialog.remove());
 	root.append(dialog);
+	initIcons(dialog);
 	// Let the caller add the dialog's inputs before the browser chooses initial focus.
 	queueMicrotask(() => {
 		if (dialog.isConnected) dialog.showModal();
@@ -257,7 +272,7 @@ export function openDialog(root: HTMLElement, title: string) {
 		else showMessage(status, "");
 		onSuccess();
 	}
-	return { body, status, perform };
+	return { body, footer, status, perform, close: () => dialog.close() };
 }
 
 export function field(

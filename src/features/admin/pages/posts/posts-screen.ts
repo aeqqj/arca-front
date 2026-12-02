@@ -397,45 +397,62 @@ export function moderate(
 	approved: boolean,
 	done: (message: string) => void,
 ) {
-	const { body, perform } = openDialog(
+	const { body, footer, perform, close } = openDialog(
 		root,
 		approved ? "Approve post" : "Reject post",
 	);
-	const question = document.createElement("p");
-	question.textContent = approved
-		? `Make “${post.title || "Untitled post"}” visible to users?`
-		: `Reject “${post.title || "Untitled post"}”?`;
-	body.append(question);
+	const formId = `moderate-post-form-${post.id}`;
 	const form = document.createElement("form");
-	form.className = "flex flex-col items-start gap-3";
-	renderMarkup(
-		form,
-		`${
-			approved
-				? ""
-				: `<div class="flex w-full flex-col gap-2">
-						<div class="flex flex-wrap gap-1.5" data-reason-presets>
-							${REJECTION_PRESETS.map(
-								(preset) =>
-									`<button type="button" data-preset="${preset}" class="rounded-xs border border-border bg-bg3 px-2.5 py-1 text-xs text-fg3 transition-colors hover:border-white/20 hover:bg-bg4 hover:text-fg1">${preset}</button>`,
-							).join("")}
-						</div>
-						<label class="flex w-full flex-col gap-1 text-body-md">Rejection reason (optional)<textarea name="reason" class="${controlClass}" rows="4"></textarea></label>
-					</div>`
+	form.id = formId;
+	form.className = "flex flex-col gap-3.5";
+
+	const summary = document.createElement("div");
+	summary.className =
+		"rounded-xs border border-border bg-bg3/70 px-3.5 py-3 text-sm";
+	const summaryTitle = document.createElement("p");
+	summaryTitle.className = "font-medium text-fg1 [overflow-wrap:anywhere]";
+	summaryTitle.textContent = post.title || "Untitled post";
+	const summaryMeta = document.createElement("p");
+	summaryMeta.className = "mt-1 text-xs text-fg4";
+	summaryMeta.textContent = approved
+		? "This post will be published and visible to all students."
+		: "This post will be rejected and will not appear in the feed.";
+	summary.append(summaryTitle, summaryMeta);
+	form.append(summary);
+
+	if (!approved) {
+		const reasonWrap = document.createElement("div");
+		reasonWrap.className = "flex w-full flex-col gap-2";
+		renderMarkup(
+			reasonWrap,
+			`<div class="flex flex-wrap gap-1.5" data-reason-presets>
+				${REJECTION_PRESETS.map(
+					(preset) =>
+						`<button type="button" data-preset="${preset}" class="rounded-xs border border-border bg-bg3 px-2.5 py-1 text-xs text-fg3 transition-colors hover:border-white/20 hover:bg-bg4 hover:text-fg1">${preset}</button>`,
+				).join("")}
+			</div>
+			<label class="flex w-full flex-col gap-1.5 text-xs font-medium text-fg3">
+				Rejection reason (optional)
+				<textarea name="reason" rows="3" placeholder="Add an optional note for the author…" class="w-full resize-none rounded-xs border border-border bg-bg3 px-3 py-2 text-sm font-normal text-fg1 placeholder:text-fg-placeholder focus-visible:border-fg3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg4"></textarea>
+			</label>`,
+		);
+		const textarea =
+			reasonWrap.querySelector<HTMLTextAreaElement>("textarea[name=reason]");
+		reasonWrap
+			.querySelectorAll<HTMLButtonElement>("[data-preset]")
+			.forEach((btn) => {
+				btn.addEventListener("click", () => {
+					if (!textarea) return;
+					textarea.value = btn.dataset.preset ?? "";
+					textarea.focus();
+				});
+			});
+		if (textarea) {
+			queueMicrotask(() => textarea.focus());
 		}
-		<button type="submit" class="${approved ? buttonClass : dangerButtonClass}">${approved ? "Approve post" : "Reject post"}</button>`,
-	);
-	const textarea = form.querySelector<HTMLTextAreaElement>("textarea[name=reason]");
-	form.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
-		btn.addEventListener("click", () => {
-			if (!textarea) return;
-			textarea.value = btn.dataset.preset ?? "";
-			textarea.focus();
-		});
-	});
-	if (textarea) {
-		queueMicrotask(() => textarea.focus());
+		form.append(reasonWrap);
 	}
+
 	form.addEventListener("submit", (event) => {
 		event.preventDefault();
 		const payload = moderationPayload(
@@ -448,6 +465,16 @@ export function moderate(
 		);
 	});
 	body.append(form);
+
+	const cancelBtn = actionButton("Cancel", close);
+	const submitBtn = document.createElement("button");
+	submitBtn.type = "submit";
+	submitBtn.setAttribute("form", formId);
+	submitBtn.className = approved
+		? "inline-flex min-h-10 items-center justify-center rounded-xs border border-good/40 bg-good/15 px-4 py-2 text-body-md font-medium text-good transition-colors hover:border-good/60 hover:bg-good/25 disabled:opacity-40"
+		: dangerButtonClass;
+	submitBtn.textContent = approved ? "Approve post" : "Reject post";
+	footer.replaceChildren(cancelBtn, submitBtn);
 }
 
 function deletePost(
@@ -455,9 +482,10 @@ function deletePost(
 	post: AdminPost,
 	done: (message: string) => void,
 ) {
-	const { body, perform } = openDialog(root, "Delete post");
+	const { body, footer, perform, close } = openDialog(root, "Delete post");
 	const question = document.createElement("p");
-	question.textContent = `Delete “${post.title || "Untitled post"}” and all of its versions?`;
+	question.textContent = `Permanently delete “${post.title || "Untitled post"}” and all of its versions? This cannot be undone.`;
+	const cancelBtn = actionButton("Cancel", close);
 	const confirmBtn = actionButton("Delete all versions", () => {
 		void perform(
 			() => api.delete(`${POSTS}/${post.id}`),
@@ -465,5 +493,6 @@ function deletePost(
 		);
 	});
 	confirmBtn.className = dangerButtonClass;
-	body.append(question, confirmBtn);
+	body.append(question);
+	footer.replaceChildren(cancelBtn, confirmBtn);
 }
