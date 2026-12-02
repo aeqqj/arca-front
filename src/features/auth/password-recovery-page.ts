@@ -1,14 +1,15 @@
 import { ApiError, api, clearAuthSession } from "../../core/api/api.ts";
 import { AUTH } from "../../core/api/endpoints.ts";
+import { pageWatermark } from "../../shared/components/pageWatermark.ts";
 
 export function PasswordRecoveryPage() {
 	const form = renderPage(
-		"Reset your password",
+		"reset password",
 		`
-		<p class="text-sm text-fg3">Enter the email address you use for Arca.</p>
-		<label class="flex flex-col gap-1 text-sm" for="recovery-email">
+		<p class="text-sm text-fg4">Enter your email address and we’ll send a reset link.</p>
+		<label class="flex flex-col gap-1.5 text-sm text-fg1" for="recovery-email">
 			Email
-			<input class="auth-input text-fg1" id="recovery-email" name="email" type="email" autocomplete="email" maxlength="254" required />
+			<input class="auth-input font-normal" id="recovery-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="Enter your email" required />
 		</label>
 	`,
 		"Send reset link",
@@ -25,25 +26,25 @@ export function ResetPasswordPage() {
 	const token = new URLSearchParams(location.hash.slice(1)).get("token");
 	if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
 		renderPage(
-			"Reset link unavailable",
+			"link unavailable",
 			`
-			<p class="text-sm text-fg3">This reset link is incomplete. <a href="/auth/forgot-password" class="text-fg-link underline">Request a new link</a>.</p>
+			<p class="text-sm text-fg3">This reset link is incomplete. <a href="/auth/forgot-password" class="text-fg1 underline underline-offset-2 hover:text-fg2">Request a new link</a>.</p>
 		`,
 		);
 		return;
 	}
 
 	const form = renderPage(
-		"Choose a new password",
+		"new password",
 		`
-		<label class="flex flex-col gap-1 text-sm" for="new-password">
+		<label class="flex flex-col gap-1.5 text-sm text-fg1" for="new-password">
 			New password
-			<input class="auth-input text-fg1" id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" aria-describedby="password-rules" required />
+			<input class="auth-input font-normal" id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Enter new password" aria-describedby="password-rules" required />
 		</label>
-		<p id="password-rules" class="text-sm text-fg4">Use at least 8 characters, including an uppercase letter, a lowercase letter, and a number.</p>
-		<label class="flex flex-col gap-1 text-sm" for="confirm-password">
+		<p id="password-rules" class="text-xs text-fg4">Use at least 8 characters, including an uppercase letter, a lowercase letter, and a number.</p>
+		<label class="flex flex-col gap-1.5 text-sm text-fg1" for="confirm-password">
 			Confirm password
-			<input class="auth-input text-fg1" id="confirm-password" name="confirmation" type="password" autocomplete="new-password" required />
+			<input class="auth-input font-normal" id="confirm-password" name="confirmation" type="password" autocomplete="new-password" placeholder="Confirm new password" required />
 		</label>
 	`,
 		"Save new password",
@@ -69,33 +70,36 @@ function renderPage(heading: string, fields: string, submitLabel?: string) {
 	const app = document.querySelector("#app")!;
 	app.innerHTML = /* HTML */ `
 		<main
-			class="min-h-0 flex-1 overflow-y-auto px-4 py-10 text-fg1 sm:py-16"
+			class="arca-auth-canvas min-h-0 flex-1 overflow-y-auto flex items-center justify-center px-6 py-12 text-fg1"
 		>
-			<div class="mx-auto flex w-full max-w-sm flex-col gap-5">
-				<a
-					href="/auth/signin"
-					class="w-fit text-sm text-fg-link hover:underline"
-					>Back to sign in</a
-				>
-				<h1 class="text-2xl font-semibold">${heading}</h1>
-				<form class="flex flex-col gap-4">
+			<div class="w-full max-w-[336px] flex flex-col gap-6">
+				<h1 class="text-5xl font-bold tracking-tight leading-none text-fg1">${heading}</h1>
+				<form class="flex flex-col gap-5">
 					${fields}
-					${submitLabel
-						? `<button type="submit" class="rounded-md bg-fg1 px-4 py-2.5 text-sm font-medium text-bg1 disabled:opacity-60">${submitLabel}</button>`
-						: ""}
 					<p
 						data-feedback
 						role="status"
 						class="text-sm text-fg3 empty:hidden"
 					></p>
+					${submitLabel
+						? `<button type="submit" class="mt-2 h-12 w-full rounded-xs bg-fg1 px-4 text-sm font-medium text-bg1 hover:bg-fg2 transition-colors disabled:opacity-60">${submitLabel}</button>`
+						: ""}
 				</form>
-				<a
-					href="/auth/forgot-password"
-					data-request-again
-					class="hidden w-fit text-sm text-fg-link underline"
-					>Request a new link</a
-				>
+				<div class="flex flex-col items-center gap-2 text-xs text-fg3">
+					<a
+						href="/auth/forgot-password"
+						data-request-again
+						class="hidden text-fg1 underline underline-offset-2 hover:text-fg2"
+						>Request a new link</a
+					>
+					<a
+						href="/auth/signin"
+						class="text-fg1 underline underline-offset-2 hover:text-fg2 transition-colors"
+						>Back to sign in</a
+					>
+				</div>
 			</div>
+			${pageWatermark("ARCA")}
 		</main>
 	`;
 	return app.querySelector<HTMLFormElement>("form")!;
