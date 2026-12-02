@@ -17,7 +17,7 @@ export function openImageLightbox(
 	dialog.id = "arca-image-lightbox";
 	dialog.setAttribute("aria-label", "Image viewer");
 	dialog.className =
-		"arca-modal h-[min(92vh,58rem)] w-[min(94vw,76rem)] bg-bg1";
+		"arca-modal h-[min(92dvh,58rem)] w-[min(96vw,76rem)] bg-bg1";
 	dialog.innerHTML = /* HTML */ `
 		<div class="flex h-full flex-col">
 			<header

@@ -48,13 +48,13 @@ export function header() {
 				>
 			</form>
 			<div
-				class="col-start-2 row-start-1 flex items-center gap-1.5 text-fg3 sm:col-start-3 sm:gap-2"
+				class="col-start-2 row-start-1 flex items-center gap-1 text-fg3 sm:col-start-3 sm:gap-2"
 			>
 				${isAdmin(user)
 					? `<a
 					href="/admin"
 					aria-label="Open admin"
-					class="flex min-h-10 items-center gap-2 rounded-xs px-2.5 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+					class="flex min-h-10 items-center gap-2 rounded-xs px-2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:px-2.5"
 				>
 					<i data-lucide="shield" class="size-4" aria-hidden="true"></i>
 					<span class="hidden text-sm font-medium lg:inline"
@@ -65,7 +65,7 @@ export function header() {
 				<a
 					href="/create-post"
 					aria-label="Create post"
-					class="flex min-h-10 items-center gap-2 rounded-xs px-2.5 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+					class="flex min-h-10 items-center gap-2 rounded-xs px-2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:px-2.5"
 				>
 					<i
 						data-lucide="circle-plus"
@@ -79,7 +79,7 @@ export function header() {
 				<a
 					href="/saved"
 					aria-label="Saved posts"
-					class="flex min-h-10 items-center gap-2 rounded-xs px-2.5 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+					class="flex min-h-10 items-center gap-2 rounded-xs px-2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:px-2.5"
 				>
 					<i
 						data-lucide="bookmark"

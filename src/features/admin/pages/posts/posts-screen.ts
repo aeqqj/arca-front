@@ -41,8 +41,8 @@ import {
 	type AdminPost,
 } from "../../components/tables/postsTable.ts";
 
-const filterMarkup = `<select class="${controlClass}" name="department_id" aria-label="Department" disabled></select>
-	<select class="${controlClass}" name="subject_id" aria-label="Course" disabled></select>`;
+const filterMarkup = `<select class="${controlClass} w-full sm:w-auto" name="department_id" aria-label="Department" disabled></select>
+	<select class="${controlClass} w-full sm:w-auto" name="subject_id" aria-label="Course" disabled></select>`;
 
 export function renderPostsScreen(pending: boolean) {
 	const title = pending ? "Pending Posts" : "Posts";

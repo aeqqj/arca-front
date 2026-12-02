@@ -25,7 +25,8 @@ export function openImageCropModal(
 		const dialog = document.createElement("dialog");
 		dialog.id = "arca-image-crop-dialog";
 		dialog.setAttribute("aria-labelledby", "image-crop-heading");
-		dialog.className = "arca-modal w-[min(38rem,calc(100%-2rem))]";
+		dialog.className =
+			"arca-modal max-h-[92dvh] w-[min(38rem,calc(100%-1.5rem))] overflow-y-auto";
 		dialog.innerHTML = /* HTML */ `
 			<div class="flex flex-col">
 				<header
@@ -57,7 +58,7 @@ export function openImageCropModal(
 				<div class="flex flex-col gap-4 px-5 py-4">
 					<div
 						data-crop-stage
-						class="relative flex h-80 w-full cursor-grab items-center justify-center overflow-hidden rounded-xs border border-border bg-black select-none active:cursor-grabbing sm:h-96"
+						class="relative flex h-64 w-full touch-none cursor-grab items-center justify-center overflow-hidden rounded-xs border border-border bg-black select-none active:cursor-grabbing sm:h-96"
 					>
 						<img
 							data-crop-img
@@ -109,13 +110,13 @@ export function openImageCropModal(
 						</div>
 					</div>
 
-					<div class="flex items-center gap-2.5">
+					<div class="flex flex-wrap items-center gap-2">
 						<span class="text-xs text-fg4">Zoom</span>
 						<button
 							type="button"
 							data-crop-zoom-out
 							aria-label="Zoom out"
-							class="grid size-7 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-sm text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+							class="grid size-8 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-sm text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:size-7"
 						>
 							−
 						</button>
@@ -127,13 +128,13 @@ export function openImageCropModal(
 							max="4"
 							step="0.01"
 							value="1"
-							class="h-1.5 flex-1 cursor-pointer accent-fg1"
+							class="h-1.5 min-w-28 flex-1 cursor-pointer accent-fg1"
 						/>
 						<button
 							type="button"
 							data-crop-zoom-in
 							aria-label="Zoom in"
-							class="grid size-7 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-sm text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+							class="grid size-8 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-sm text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:size-7"
 						>
 							+
 						</button>
@@ -142,28 +143,30 @@ export function openImageCropModal(
 							class="w-10 text-right font-mono text-xs tabular-nums text-fg4"
 							>1.0×</span
 						>
-						<button
-							type="button"
-							data-crop-rotate
-							aria-label="Rotate 90 degrees clockwise"
-							title="Rotate 90°"
-							class="grid size-7 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
-						>
-							<i
-								data-lucide="rotate-cw"
-								class="size-3.5"
-								aria-hidden="true"
-							></i>
-						</button>
-						<button
-							type="button"
-							data-crop-reset
-							aria-label="Reset crop"
-							title="Reset (or double-click image)"
-							class="inline-flex h-7 shrink-0 items-center justify-center rounded-xs border border-border bg-bg2 px-2 text-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1"
-						>
-							Reset
-						</button>
+						<div class="ml-auto flex items-center gap-1.5">
+							<button
+								type="button"
+								data-crop-rotate
+								aria-label="Rotate 90 degrees clockwise"
+								title="Rotate 90°"
+								class="grid size-8 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:size-7"
+							>
+								<i
+									data-lucide="rotate-cw"
+									class="size-3.5"
+									aria-hidden="true"
+								></i>
+							</button>
+							<button
+								type="button"
+								data-crop-reset
+								aria-label="Reset crop"
+								title="Reset (or double-click image)"
+								class="inline-flex h-8 shrink-0 items-center justify-center rounded-xs border border-border bg-bg2 px-2.5 text-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1 sm:h-7 sm:px-2"
+							>
+								Reset
+							</button>
+						</div>
 					</div>
 
 					<div

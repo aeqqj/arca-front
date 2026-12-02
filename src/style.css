@@ -626,7 +626,7 @@
 	}
 
 	body {
-		@apply h-screen w-screen bg-bg1 text-fg1;
+		@apply h-dvh w-screen bg-bg1 text-fg1;
 	}
 
 	input:focus-visible,

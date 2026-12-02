@@ -60,7 +60,7 @@ export function profile(own = false) {
 								hidden
 								aria-label="Remove cover image"
 								title="Remove cover"
-								class="absolute top-3 right-12 z-20 grid size-8 cursor-pointer place-items-center rounded-xs border border-border/80 bg-bg1/85 text-fg3 opacity-0 shadow-sm backdrop-blur-xs transition-all duration-200 hover:border-bad/50 hover:bg-bg1 hover:text-bad group-hover/cover:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
+								class="absolute top-3 right-12 z-20 grid size-8 cursor-pointer place-items-center rounded-xs border border-border/80 bg-bg1/85 text-fg3 opacity-100 shadow-sm backdrop-blur-xs transition-all duration-200 hover:border-bad/50 hover:bg-bg1 hover:text-bad sm:opacity-0 sm:group-hover/cover:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
 							>
 								<i
 									data-lucide="x"

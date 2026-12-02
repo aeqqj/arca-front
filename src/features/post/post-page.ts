@@ -67,13 +67,13 @@ export function PostPage() {
 						class="flex min-w-0 flex-col gap-4 md:flex-row md:items-start md:gap-5"
 					>
 						<div
-							class="flex shrink-0 flex-row items-center gap-3 md:sticky md:top-0 md:flex-col"
+							class="flex shrink-0 flex-row flex-wrap items-center justify-between gap-2.5 md:sticky md:top-0 md:flex-col md:justify-start md:gap-3"
 						>
 							<a
 								id="post-back"
 								aria-label="${backLabel}"
 								title="${backLabel}"
-								class="grid size-12 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-fg2 transition-colors hover:bg-bg3 hover:text-fg1"
+								class="grid size-10 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-fg2 transition-colors hover:bg-bg3 hover:text-fg1 md:size-12"
 							>
 								<i
 									data-lucide="arrow-left"
@@ -83,7 +83,7 @@ export function PostPage() {
 							</a>
 							<div
 								id="post-action-rail"
-								class="flex flex-row items-center gap-3 md:flex-col"
+								class="flex flex-row flex-wrap items-center gap-2 md:flex-col md:gap-3"
 							></div>
 						</div>
 						<main
@@ -244,7 +244,7 @@ async function loadPost(
 
 function createSinglePostArticle(post: CommunityPost) {
 	const article = document.createElement("article");
-	article.className = "arca-card flex min-w-0 flex-col gap-5 p-6 sm:p-7";
+	article.className = "arca-card flex min-w-0 flex-col gap-5 p-4 sm:p-7";
 	article.dataset.postId = String(post.id);
 
 	const primaryCourse = post.subjects?.[0]?.name || post.postTag || undefined;
