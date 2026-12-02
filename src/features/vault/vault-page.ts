@@ -153,7 +153,7 @@ export function VaultPage() {
 			const btn = document.createElement("button");
 			btn.type = "button";
 			btn.className =
-				"flex w-full items-center justify-between gap-2 rounded-xs border-l-2 border-transparent px-2.5 py-1.5 text-left text-sm leading-snug text-fg4 transition-colors hover:bg-white/[0.03] hover:text-fg2 aria-[current=page]:border-fg1 aria-[current=page]:bg-white/[0.05] aria-[current=page]:font-medium aria-[current=page]:text-fg1";
+				"flex w-full items-center justify-between gap-2 rounded-xs border-l-2 border-transparent px-3 py-2 text-left text-[15px] leading-snug text-fg4 transition-colors hover:bg-white/[0.03] hover:text-fg2 aria-[current=page]:border-fg1 aria-[current=page]:bg-white/[0.05] aria-[current=page]:font-medium aria-[current=page]:text-fg1";
 			if (active) btn.setAttribute("aria-current", "page");
 
 			const nameSpan = document.createElement("span");

@@ -15,7 +15,7 @@ export function adminSideBar() {
 
 	return /* HTML */ `
 		<aside
-			class="flex h-full w-14 shrink-0 flex-col border-r border-border bg-bg1 text-fg5 sm:w-16 lg:w-56"
+			class="flex h-full w-14 shrink-0 flex-col border-r border-border bg-bg1 text-fg5 sm:w-16 lg:w-64"
 		>
 			<div
 				class="flex h-16 w-full items-center justify-center border-b border-border lg:justify-start lg:px-6"
@@ -46,7 +46,7 @@ export function adminSideBar() {
 										? "text-fg2"
 										: "text-fg5"}"
 								></i>
-								<span class="sr-only text-body-md lg:not-sr-only">${item.label}</span>
+								<span class="sr-only text-[15px] lg:not-sr-only">${item.label}</span>
 								${
 									item.href === "/admin/pending-posts"
 										? '<span data-pending-badge hidden class="ml-auto rounded-xs border border-fg-link/30 bg-fg-link/12 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-link"></span>'

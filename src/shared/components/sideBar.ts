@@ -77,7 +77,7 @@ export function bindCourseNavigation(
 			const link = document.createElement("a");
 			link.href = courseUrl(id || undefined);
 			link.className =
-				"rounded-xs border-l-2 border-transparent px-2.5 py-1.5 text-sm leading-snug text-fg4 transition-colors hover:bg-white/[0.03] hover:text-fg2 aria-[current=page]:border-fg1 aria-[current=page]:bg-white/[0.05] aria-[current=page]:font-medium aria-[current=page]:text-fg1";
+				"rounded-xs border-l-2 border-transparent px-3 py-2 text-[15px] leading-snug text-fg4 transition-colors hover:bg-white/[0.03] hover:text-fg2 aria-[current=page]:border-fg1 aria-[current=page]:bg-white/[0.05] aria-[current=page]:font-medium aria-[current=page]:text-fg1";
 			if (active) link.setAttribute("aria-current", "page");
 			link.textContent = label;
 			links.append(link);
