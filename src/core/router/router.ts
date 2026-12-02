@@ -122,7 +122,7 @@ async function renderRoute() {
 		const retry = document.createElement("button");
 		retry.type = "button";
 		retry.className =
-			"w-fit rounded border border-border px-3 py-2 text-fg1 hover:bg-bg3";
+			"w-fit rounded-xs border border-border px-3 py-2 text-fg1 hover:bg-bg3";
 		retry.textContent = "Try again";
 		retry.addEventListener("click", urlLocationHandler);
 		message.append(retry);

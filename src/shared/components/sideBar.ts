@@ -6,6 +6,7 @@ import {
 	getSearchSort,
 	getSubjectId,
 } from "../handlers/searchNavigation.ts";
+import { getCourseGlowColor } from "../utils/courseColors.ts";
 
 type Course = { id: number; name: string };
 
@@ -13,11 +14,7 @@ export function sideBar() {
 	return /* HTML */ `
 		<aside class="course-rail" aria-label="Courses">
 			<div class="hidden lg:block">
-				<h2
-					class="mb-3 px-2 text-sm font-semibold uppercase tracking-wide text-fg4"
-				>
-					Courses
-				</h2>
+				<h2 class="sr-only">Courses</h2>
 				<nav
 					aria-label="Course filter"
 					class="flex flex-col gap-1"
@@ -30,7 +27,7 @@ export function sideBar() {
 				>
 				<select
 					id="course-filter"
-					class="min-w-0 flex-1 rounded-md border border-border bg-bg3 px-3 py-2 text-base text-fg1"
+					class="arca-select min-w-0 flex-1"
 					disabled
 				>
 					<option>All courses</option>
@@ -80,13 +77,23 @@ export function bindCourseNavigation(
 			const link = document.createElement("a");
 			link.href = courseUrl(id || undefined);
 			link.className =
-				"rounded-md px-2 py-2 text-base leading-snug text-fg3 hover:bg-bg3 hover:text-fg1 aria-[current=page]:bg-bg4 aria-[current=page]:font-medium aria-[current=page]:text-fg-link";
+				"rounded-xs border-l-2 border-transparent px-2.5 py-1.5 text-sm leading-snug text-fg4 transition-colors hover:bg-white/[0.03] hover:text-fg2 aria-[current=page]:border-fg1 aria-[current=page]:bg-white/[0.05] aria-[current=page]:font-medium aria-[current=page]:text-fg1";
 			if (active) link.setAttribute("aria-current", "page");
 			link.textContent = label;
 			links.append(link);
 			select.add(new Option(label, id, false, active));
 		}
 		select.disabled = options.length < 2;
+
+		const activeCourse = options.find((o) => o.id === (selected ?? ""));
+		const scrollCanvas =
+			root.querySelector<HTMLElement>(".community-scroll");
+		if (scrollCanvas) {
+			scrollCanvas.style.setProperty(
+				"--arca-glow",
+				getCourseGlowColor(activeCourse?.id ? activeCourse.label : undefined),
+			);
+		}
 	};
 
 	select.addEventListener("change", () => {
