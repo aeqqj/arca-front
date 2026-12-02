@@ -22,7 +22,7 @@ export function adminSideBar() {
 			>
 				<a
 					href="/"
-					class="text-2xl font-bold text-fg1 cursor-pointer"
+					class="inline-flex items-center text-xl font-bold tracking-tight text-fg1 transition-colors hover:text-fg2 sm:text-2xl"
 					>arca</a
 				>
 			</div>
