@@ -389,7 +389,12 @@ function renderMediaPreview() {
 		stack.className = "flex flex-col gap-3";
 		for (const item of ytItems) {
 			stack.append(
-				createYoutubeEmbedCard(item.videoId, item.label, item.href, false),
+				createYoutubeEmbedCard(
+					item.videoId,
+					item.label,
+					item.href,
+					false,
+				),
 			);
 		}
 		wrap.append(stack);
@@ -512,15 +517,15 @@ function renderLinksList() {
 				`Remove ${link.label || link.url}`,
 			);
 			removeButton.append(
-				createIcon(
-					"x",
-					"w-3.5 h-3.5 pointer-events-none",
-				),
+				createIcon("x", "w-3.5 h-3.5 pointer-events-none"),
 			);
 
 			const parsed = parseHttpUrl(link.url);
 			if (parsed && !extractYoutubeId(parsed.href)) {
-				wrapper.append(createLinkCard(parsed, link.label), removeButton);
+				wrapper.append(
+					createLinkCard(parsed, link.label),
+					removeButton,
+				);
 				return wrapper;
 			}
 
@@ -574,7 +579,8 @@ function renderAttachmentsList() {
 	if (attachments.length === 0) {
 		const empty = document.createElement("p");
 		empty.className = "text-sm text-fg5 text-center";
-		empty.textContent = "Drop files here or click + · JPEG, PNG, or PDF (up to 3)";
+		empty.textContent =
+			"Drop files here or click + · JPEG, PNG, or PDF (up to 3)";
 		list.replaceChildren(empty);
 		renderMediaPreview();
 		return;
@@ -591,10 +597,7 @@ function renderAttachmentsList() {
 			removeButton.dataset.removeAttachment = String(index);
 			removeButton.setAttribute("aria-label", `Remove ${file.name}`);
 			removeButton.append(
-				createIcon(
-					"x",
-					"w-3.5 h-3.5 pointer-events-none",
-				),
+				createIcon("x", "w-3.5 h-3.5 pointer-events-none"),
 			);
 
 			const card = document.createElement("div");
@@ -614,7 +617,8 @@ function renderAttachmentsList() {
 			name.className = "text-sm font-medium text-fg2 truncate";
 			name.textContent = file.name;
 			const details = document.createElement("p");
-			details.className = "font-mono text-xs tabular-nums text-fg5 truncate";
+			details.className =
+				"font-mono text-xs tabular-nums text-fg5 truncate";
 			details.textContent = formatFileSize(file.size);
 			textContainer.append(name, details);
 
@@ -919,7 +923,10 @@ function bindAttachments() {
 		list.classList.add("border-fg-link/60", "bg-bg3/80");
 	});
 	list.addEventListener("dragleave", (event) => {
-		if (event.relatedTarget instanceof Node && list.contains(event.relatedTarget)) {
+		if (
+			event.relatedTarget instanceof Node &&
+			list.contains(event.relatedTarget)
+		) {
 			return;
 		}
 		list.classList.remove("border-fg-link/60", "bg-bg3/80");
@@ -1156,110 +1163,156 @@ export function CreatePostPage() {
 				${header()}
 				<div class="w-full flex items-start flex-1 min-h-0">
 					<main class="community-scroll h-full">
-						<div class="mx-auto grid w-full max-w-7xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
-						<div class="flex min-w-0 flex-col gap-4">
-							<div
-								class="flex flex-wrap gap-4 justify-between items-start"
-							>
-								<div>
-									<h1 class="text-fg1 font-medium">
-										Create Post
-									</h1>
-									<p
-										id="selected-course"
-										class="text-sm text-fg5 mt-1"
-									>
-										A course is required before posting.
-									</p>
-								</div>
-								<div class="flex items-center gap-2">
-									<div
-										role="tablist"
-										aria-label="Editor mode"
-										class="inline-flex rounded-xs border border-border bg-bg2 p-0.5 text-xs"
-									>
+						<div
+							class="mx-auto grid w-full max-w-7xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]"
+						>
+							<div class="flex min-w-0 flex-col gap-4">
+								<div
+									class="flex flex-wrap gap-4 justify-between items-start"
+								>
+									<div>
+										<div class="flex items-center gap-2.5">
+											<h1 class="text-fg1 font-medium">
+												Create Post
+											</h1>
+											<span
+												id="draft-autosave-status"
+												class="text-xs text-fg5"
+												aria-live="polite"
+											></span>
+										</div>
+										<p
+											id="selected-course"
+											class="text-sm text-fg5 mt-1"
+										>
+											A course is required before posting.
+										</p>
+									</div>
+									<div class="flex items-center gap-2">
+										<div
+											role="tablist"
+											aria-label="Editor mode"
+											class="inline-flex rounded-xs border border-border bg-bg2 p-0.5 text-xs"
+										>
+											<button
+												type="button"
+												id="mode-write"
+												role="tab"
+												aria-selected="true"
+												class="rounded-xs bg-fg1 px-3 py-1.5 font-medium text-bg1 transition-colors"
+											>
+												Write
+											</button>
+											<button
+												type="button"
+												id="mode-preview"
+												role="tab"
+												aria-selected="false"
+												class="rounded-xs px-3 py-1.5 font-medium text-fg4 transition-colors hover:text-fg1"
+											>
+												Preview
+											</button>
+										</div>
 										<button
 											type="button"
-											id="mode-write"
-											role="tab"
-											aria-selected="true"
-											class="rounded-xs bg-fg1 px-3 py-1.5 font-medium text-bg1 transition-colors"
+											id="course-picker"
+											class="w-fit h-fit rounded-xs px-3 py-2 text-fg2 text-sm font-medium border border-border bg-bg2 hover:border-white/16 hover:bg-bg3 hover:text-fg1 transition-colors"
 										>
-											Write
-										</button>
-										<button
-											type="button"
-											id="mode-preview"
-											role="tab"
-											aria-selected="false"
-											class="rounded-xs px-3 py-1.5 font-medium text-fg4 transition-colors hover:text-fg1"
-										>
-											Preview
+											Pick a course
 										</button>
 									</div>
+								</div>
+								<div
+									id="draft-banner"
+									hidden
+									class="flex flex-wrap items-center justify-between gap-3 rounded-xs border border-fg-link/25 bg-fg-link/8 px-3.5 py-2.5 text-xs text-fg2"
+								>
+									<span
+										>Draft restored from this browser.</span
+									>
 									<button
 										type="button"
-										id="course-picker"
-										class="w-fit h-fit rounded-xs px-3 py-2 text-fg2 text-sm font-medium border border-border bg-bg2 hover:border-white/16 hover:bg-bg3 hover:text-fg1 transition-colors"
+										id="draft-discard-btn"
+										class="inline-flex items-center gap-1 rounded-xs border border-bad/30 bg-bad/10 px-2.5 py-1 text-xs font-medium text-bad transition-colors hover:bg-bad/20"
 									>
-										Pick a course
+										<i
+											data-lucide="trash-2"
+											class="size-3.5"
+											aria-hidden="true"
+										></i>
+										<span>Discard draft</span>
 									</button>
 								</div>
+								<div
+									id="create-post-status"
+									role="status"
+									aria-live="polite"
+									hidden
+								></div>
+								<div
+									id="create-post-preview"
+									class="flex flex-col gap-3"
+									hidden
+								></div>
+								<form
+									id="create-post-form"
+									class="w-full flex flex-col gap-8 text-fg3"
+								>
+									<div class="flex flex-col gap-2">
+										<div
+											class="flex items-baseline justify-between gap-2"
+										>
+											<label
+												for="post-title"
+												class="text-fg2 font-medium"
+												>Title</label
+											>
+											<span
+												id="post-title-count"
+												class="text-xs tabular-nums text-fg4"
+												>0 / ${MAX_TITLE_LENGTH}</span
+											>
+										</div>
+										<input
+											type="text"
+											id="post-title"
+											placeholder="Enter a concise title"
+											class="p-3.5 h-fit w-full rounded-xs border border-border bg-bg2 text-fg1 placeholder:text-fg-placeholder hover:bg-bg3/60 focus-visible:border-fg3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg4 transition-colors"
+											maxlength="${MAX_TITLE_LENGTH}"
+											required
+										/>
+									</div>
+									<div
+										id="create-post-media-preview"
+										class="flex flex-col gap-5"
+										hidden
+									></div>
+									${textEditor()}
+									<div class="flex gap-2 w-full">
+										<button
+											type="button"
+											id="save-draft"
+											class="w-full bg-bg3 text-fg2 border border-border py-3 rounded-xs hover:opacity-90 transition-all"
+										>
+											Save Draft
+										</button>
+										<button
+											type="submit"
+											id="post-submit"
+											class="w-full bg-fg2 text-bg3 border border-fg2 py-3 rounded-xs hover:opacity-90 transition-all"
+										>
+											${createdPostId === null
+												? "Post"
+												: "Upload attachments"}
+										</button>
+									</div>
+								</form>
 							</div>
 							<div
-								id="create-post-status"
-								role="status"
-								aria-live="polite"
-								hidden
-							></div>
-							<div id="create-post-preview" class="flex flex-col gap-3" hidden></div>
-							<form
-								id="create-post-form"
-								class="w-full flex flex-col gap-8 text-fg3"
+								class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-0"
 							>
-								<div class="flex flex-col gap-2">
-									<div class="flex items-baseline justify-between gap-2">
-										<label for="post-title" class="text-fg2 font-medium"
-											>Title</label
-										>
-										<span id="post-title-count" class="text-xs tabular-nums text-fg4">0 / ${MAX_TITLE_LENGTH}</span>
-									</div>
-									<input
-										type="text"
-										id="post-title"
-										placeholder="Enter a concise title"
-										class="p-3.5 h-fit w-full rounded-xs border border-border bg-bg2 text-fg1 placeholder:text-fg-placeholder hover:bg-bg3/60 focus-visible:border-fg3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg4 transition-colors"
-										maxlength="${MAX_TITLE_LENGTH}"
-										required
-									/>
-								</div>
-								<div id="create-post-media-preview" class="flex flex-col gap-5" hidden></div>
-								${textEditor()}
-								<div class="flex gap-2 w-full">
-									<button
-										type="button"
-										id="save-draft"
-										class="w-full bg-bg3 text-fg2 border border-border py-3 rounded-xs hover:opacity-90 transition-all"
-									>
-										Save Draft
-									</button>
-									<button
-										type="submit"
-										id="post-submit"
-										class="w-full bg-fg2 text-bg3 border border-fg2 py-3 rounded-xs hover:opacity-90 transition-all"
-									>
-										${createdPostId === null
-											? "Post"
-											: "Upload attachments"}
-									</button>
-								</div>
-							</form>
-						</div>
-						<div
-							class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-0"
-						>
-							${createAttachments()} ${createLinks()}
-						</div>
+								${createAttachments()} ${createLinks()}
+							</div>
 						</div>
 						${pageWatermark("CREATE")}
 					</main>
@@ -1270,7 +1323,9 @@ export function CreatePostPage() {
 					class="arca-modal max-h-[85dvh] w-[min(38rem,calc(100%-2rem))]"
 				>
 					<div class="flex max-h-[85dvh] flex-col">
-						<header class="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
+						<header
+							class="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6"
+						>
 							<div class="min-w-0">
 								<h2
 									id="course-dialog-heading"
@@ -1288,12 +1343,22 @@ export function CreatePostPage() {
 								aria-label="Close course picker"
 								class="grid size-9 shrink-0 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1"
 							>
-								<i data-lucide="x" class="size-4" aria-hidden="true"></i>
+								<i
+									data-lucide="x"
+									class="size-4"
+									aria-hidden="true"
+								></i>
 							</button>
 						</header>
 						<div class="border-b border-border px-5 py-3 sm:px-6">
-							<div class="flex items-center gap-2.5 rounded-xs border border-border bg-bg3 px-3 py-2 focus-within:border-white/25">
-								<i data-lucide="search" class="size-4 shrink-0 text-fg4" aria-hidden="true"></i>
+							<div
+								class="flex items-center gap-2.5 rounded-xs border border-border bg-bg3 px-3 py-2 focus-within:border-white/25"
+							>
+								<i
+									data-lucide="search"
+									class="size-4 shrink-0 text-fg4"
+									aria-hidden="true"
+								></i>
 								<input
 									type="search"
 									id="course-search-input"
@@ -1303,7 +1368,9 @@ export function CreatePostPage() {
 								/>
 							</div>
 						</div>
-						<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 sm:px-6">
+						<div
+							class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 sm:px-6"
+						>
 							<div
 								id="course-options-list"
 								class="grid grid-cols-1 gap-2 sm:grid-cols-2"
@@ -1345,8 +1412,70 @@ export function CreatePostPage() {
 		if (!titleInput || !titleCount) return;
 		titleCount.textContent = `${titleInput.value.length} / ${MAX_TITLE_LENGTH}`;
 	};
-	titleInput?.addEventListener("input", updateTitleCount);
+	const draftBanner = document.getElementById("draft-banner");
+	const draftDiscardBtn = document.getElementById("draft-discard-btn");
+	const autosaveStatus = document.getElementById("draft-autosave-status");
+	const hasRestoredContent = Boolean(
+		restoredDraft &&
+		(restoredDraft.title.trim() ||
+			restoredDraft.content.trim() ||
+			restoredDraft.links.length > 0 ||
+			restoredDraft.subjectId !== null),
+	);
+	if (draftBanner && hasRestoredContent) {
+		draftBanner.hidden = false;
+	}
+
+	let autosaveTimer: number | undefined;
+	const scheduleAutosave = () => {
+		window.clearTimeout(autosaveTimer);
+		autosaveTimer = window.setTimeout(() => {
+			if (isSubmitting) return;
+			const hasContent = Boolean(
+				titleInput?.value.trim() ||
+				getEditorTextContent().trim() ||
+				links.length > 0 ||
+				selectedSubject !== null,
+			);
+			if (!hasContent) {
+				removeStoredDraft();
+				if (autosaveStatus) autosaveStatus.textContent = "";
+				return;
+			}
+			if (persistDraft() && autosaveStatus) {
+				autosaveStatus.textContent = "Draft saved";
+			}
+		}, 650);
+	};
+
+	titleInput?.addEventListener("input", () => {
+		updateTitleCount();
+		scheduleAutosave();
+	});
+	document
+		.getElementById("editor-content")
+		?.addEventListener("input", scheduleAutosave);
 	updateTitleCount();
+
+	draftDiscardBtn?.addEventListener("click", () => {
+		window.clearTimeout(autosaveTimer);
+		removeStoredDraft();
+		if (titleInput) titleInput.value = "";
+		setEditorHtmlContent("");
+		links = [];
+		attachments = [];
+		selectedSubject = null;
+		selectedDepartmentId = null;
+		createdPostId = null;
+		renderLinksList();
+		renderAttachmentsList();
+		renderCourseSummary();
+		updateTitleCount();
+		if (draftBanner) draftBanner.hidden = true;
+		if (autosaveStatus) autosaveStatus.textContent = "";
+		setStatus("");
+		showToast("Draft discarded.");
+	});
 
 	const form = document.getElementById("create-post-form");
 	const previewHost = document.getElementById("create-post-preview");

@@ -27,10 +27,7 @@ import {
 	getCourseGlowColor,
 } from "../../shared/utils/courseColors.ts";
 import { htmlToText } from "../../shared/utils/htmlToText.ts";
-import {
-	postHref,
-	type CommunityPost,
-} from "./components/communityPost.ts";
+import { postHref, type CommunityPost } from "./components/communityPost.ts";
 import { mountPostActions, postStatusLabel } from "./components/postActions.ts";
 
 export function PostPage() {
@@ -49,7 +46,10 @@ export function PostPage() {
 	app.innerHTML = /* HTML */ `
 		<div class="flex h-full flex-col">
 			${header()}
-			<div class="h-0.5 w-full shrink-0 bg-transparent" aria-hidden="true">
+			<div
+				class="h-0.5 w-full shrink-0 bg-transparent"
+				aria-hidden="true"
+			>
 				<div
 					data-read-progress
 					class="h-full w-0 bg-fg-link transition-[width] duration-75"
@@ -101,8 +101,7 @@ export function PostPage() {
 	const back = app.querySelector<HTMLAnchorElement>("#post-back")!;
 	const scrollContainer =
 		app.querySelector<HTMLElement>("[data-post-scroll]")!;
-	const progressBar =
-		app.querySelector<HTMLElement>("[data-read-progress]")!;
+	const progressBar = app.querySelector<HTMLElement>("[data-read-progress]")!;
 	scrollContainer.addEventListener(
 		"scroll",
 		() => {
@@ -110,7 +109,13 @@ export function PostPage() {
 				scrollContainer.scrollHeight - scrollContainer.clientHeight;
 			const pct =
 				max > 0
-					? Math.min(100, Math.max(0, (scrollContainer.scrollTop / max) * 100))
+					? Math.min(
+							100,
+							Math.max(
+								0,
+								(scrollContainer.scrollTop / max) * 100,
+							),
+						)
 					: 0;
 			progressBar.style.width = `${pct}%`;
 		},
@@ -169,7 +174,22 @@ async function loadPost(
 	authorRail: HTMLElement,
 	id: string,
 ) {
-	showMessage(detail, "Loading post…");
+	detail.innerHTML = /* HTML */ `
+		<div class="arca-card flex flex-col gap-5 p-6 sm:p-8" aria-busy="true">
+			<span class="sr-only" role="status">Loading post…</span>
+			<div class="flex items-center gap-3">
+				<div class="arca-shimmer h-5 w-24 rounded-xs"></div>
+				<div class="arca-shimmer h-4 w-36 rounded-xs"></div>
+			</div>
+			<div class="arca-shimmer h-8 w-3/4 rounded-xs"></div>
+			<div class="flex flex-col gap-2.5">
+				<div class="arca-shimmer h-4 w-full rounded-xs"></div>
+				<div class="arca-shimmer h-4 w-11/12 rounded-xs"></div>
+				<div class="arca-shimmer h-4 w-2/3 rounded-xs"></div>
+			</div>
+			<div class="arca-shimmer h-52 w-full rounded-xs"></div>
+		</div>
+	`;
 	rail.replaceChildren();
 	authorRail.replaceChildren();
 	try {
@@ -210,8 +230,9 @@ async function loadPost(
 		retry.type = "button";
 		retry.className = "w-fit text-sm text-fg-link underline";
 		retry.textContent = "Try again";
-		retry.addEventListener("click", () =>
-			void loadPost(detail, rail, authorRail, id),
+		retry.addEventListener(
+			"click",
+			() => void loadPost(detail, rail, authorRail, id),
 		);
 		detail.append(retry);
 	}
@@ -219,8 +240,7 @@ async function loadPost(
 
 function createSinglePostArticle(post: CommunityPost) {
 	const article = document.createElement("article");
-	article.className =
-		"arca-card flex min-w-0 flex-col gap-5 p-6 sm:p-7";
+	article.className = "arca-card flex min-w-0 flex-col gap-5 p-6 sm:p-7";
 	article.dataset.postId = String(post.id);
 
 	const primaryCourse = post.subjects?.[0]?.name || post.postTag || undefined;
@@ -365,7 +385,8 @@ function renderPostBodyWithCodeBlocks(rawHtml: string): HTMLElement {
 		bar.className =
 			"flex items-center justify-between border-b border-border bg-bg3/70 px-3 py-1.5";
 		const langLabel = document.createElement("span");
-		langLabel.className = "font-mono text-[11px] uppercase tracking-wider text-fg4";
+		langLabel.className =
+			"font-mono text-[11px] uppercase tracking-wider text-fg4";
 		langLabel.textContent = lang;
 
 		const copyBtn = document.createElement("button");
@@ -388,7 +409,8 @@ function renderPostBodyWithCodeBlocks(rawHtml: string): HTMLElement {
 		bar.append(langLabel, copyBtn);
 
 		const pre = document.createElement("pre");
-		pre.className = "overflow-x-auto p-3.5 font-mono text-xs leading-6 text-fg2";
+		pre.className =
+			"overflow-x-auto p-3.5 font-mono text-xs leading-6 text-fg2";
 		const code = document.createElement("code");
 		code.textContent = codeText;
 		pre.append(code);
@@ -428,7 +450,10 @@ async function loadAuthorSidebar(container: HTMLElement, post: CommunityPost) {
 
 	cards.push(createAuthorMiniProfile(author, authorName, userId));
 
-	if (postsResult.status === "fulfilled" && Array.isArray(postsResult.value)) {
+	if (
+		postsResult.status === "fulfilled" &&
+		Array.isArray(postsResult.value)
+	) {
 		try {
 			const otherPosts = normalizePosts(postsResult.value)
 				.filter((item) => item.id !== post.id)
@@ -452,15 +477,13 @@ function createAuthorMiniProfile(
 	userId: number,
 ): HTMLElement {
 	const card = document.createElement("section");
-	card.className =
-		"overflow-hidden rounded-xs border border-border bg-bg2";
+	card.className = "overflow-hidden rounded-xs border border-border bg-bg2";
 
 	const bannerWrap = document.createElement("div");
 	bannerWrap.className = "relative";
 
 	const cover = document.createElement("div");
-	cover.className =
-		"h-32 w-full bg-gradient-to-br from-bg3 via-bg4 to-bg3";
+	cover.className = "h-32 w-full bg-gradient-to-br from-bg3 via-bg4 to-bg3";
 	if (author?.cover_picture) {
 		const coverImg = document.createElement("img");
 		coverImg.src = apiUrl(`/api/v1/user/${userId}/cover-picture`);
@@ -538,11 +561,14 @@ function createAuthorMiniProfile(
 			const joined = document.createElement("time");
 			joined.dateTime = joinedDate.toISOString();
 			joined.className = "pt-1 text-sm text-fg5";
-			joined.textContent = `Joined ${joinedDate.toLocaleDateString("en-US", {
-				month: "long",
-				day: "numeric",
-				year: "numeric",
-			})}`;
+			joined.textContent = `Joined ${joinedDate.toLocaleDateString(
+				"en-US",
+				{
+					month: "long",
+					day: "numeric",
+					year: "numeric",
+				},
+			)}`;
 			body.append(joined);
 		}
 	}
@@ -611,7 +637,9 @@ function addResources(detail: HTMLElement, post: CommunityPost) {
 		if (!url) continue;
 		const youtubeId = extractYoutubeId(url.href);
 		if (youtubeId) {
-			embeds.push(createYoutubeEmbedCard(youtubeId, item.label, url.href));
+			embeds.push(
+				createYoutubeEmbedCard(youtubeId, item.label, url.href),
+			);
 		} else {
 			links.push(createLinkCard(url, item.label));
 		}
@@ -693,9 +721,7 @@ function addResources(detail: HTMLElement, post: CommunityPost) {
 		});
 		return button;
 	});
-	detail.append(
-		resourceSection("Attachments", "paperclip", buttons, true),
-	);
+	detail.append(resourceSection("Attachments", "paperclip", buttons, true));
 }
 
 function resourceSection(

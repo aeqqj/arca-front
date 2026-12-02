@@ -11,14 +11,8 @@ import {
 	loadAnnouncements,
 } from "../home/components/announcements.ts";
 import { loadTrending, trending } from "../home/components/trending.ts";
-import {
-	createPostCard,
-	postHref,
-} from "../post/components/communityPost.ts";
-import {
-	readVaultEntries,
-	type VaultEntry,
-} from "../profile/profile-data.ts";
+import { createPostCard, postHref } from "../post/components/communityPost.ts";
+import { readVaultEntries, type VaultEntry } from "../profile/profile-data.ts";
 
 const ALL_FILTER = "__all__";
 const UNLABELED_FILTER = "__unlabeled__";
@@ -181,7 +175,12 @@ export function VaultPage() {
 			filterNav.append(btn);
 
 			filterSelect.add(
-				new Option(`${opt.label} (${opt.count})`, opt.id, false, active),
+				new Option(
+					`${opt.label} (${opt.count})`,
+					opt.id,
+					false,
+					active,
+				),
 			);
 		}
 		filterSelect.disabled = options.length < 2;
@@ -224,33 +223,39 @@ export function VaultPage() {
 			return;
 		}
 
-		for (const entry of visible) {
-			listHost.append(
-				createVaultCard(entry, {
-					onLabelChanged(nextLabel) {
-						entry.label = nextLabel;
-						renderFilters();
-						if (activeFilter !== ALL_FILTER) renderList();
-					},
-					onRemoved() {
-						entries = entries.filter(
-							(item) => item.post_id !== entry.post_id,
-						);
-						renderFilters();
-						renderList();
-					},
-				}),
-			);
-		}
+		visible.forEach((entry, index) => {
+			const card = createVaultCard(entry, {
+				onLabelChanged(nextLabel) {
+					entry.label = nextLabel;
+					renderFilters();
+					if (activeFilter !== ALL_FILTER) renderList();
+				},
+				onRemoved() {
+					entries = entries.filter(
+						(item) => item.post_id !== entry.post_id,
+					);
+					renderFilters();
+					renderList();
+				},
+			});
+			card.classList.add("arca-stagger-in");
+			card.style.animationDelay = `${Math.min(index * 45, 220)}ms`;
+			listHost.append(card);
+		});
 		initIcons(listHost);
 	}
 
 	async function loadVault() {
 		listHost.innerHTML = /* HTML */ `
 			<p class="sr-only" role="status">Loading saved posts…</p>
-			<div class="arca-card flex flex-col gap-3.5 p-4 sm:p-5" aria-hidden="true">
+			<div
+				class="arca-card flex flex-col gap-3.5 p-4 sm:p-5"
+				aria-hidden="true"
+			>
 				<div class="flex items-start gap-3">
-					<span class="arca-shimmer size-12 shrink-0 rounded-xs"></span>
+					<span
+						class="arca-shimmer size-12 shrink-0 rounded-xs"
+					></span>
 					<div class="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
 						<span class="arca-shimmer h-2.5 w-32 rounded-xs"></span>
 						<span class="arca-shimmer h-4 w-3/4 rounded-xs"></span>
@@ -338,7 +343,8 @@ function createVaultCard(
 		let rightGroup = footer.children[1] as HTMLElement | undefined;
 		if (!rightGroup) {
 			rightGroup = document.createElement("div");
-			rightGroup.className = "flex min-w-0 flex-wrap items-center gap-1.5";
+			rightGroup.className =
+				"flex min-w-0 flex-wrap items-center gap-1.5";
 			footer.append(rightGroup);
 		} else {
 			rightGroup.classList.add("items-center");
@@ -439,7 +445,20 @@ function createVaultCard(
 	}
 
 	async function loadPreview() {
-		host.innerHTML = `<div class="arca-card p-4 sm:p-5"><p class="text-xs text-fg4" role="status">Loading post…</p></div>`;
+		host.innerHTML = /* HTML */ `
+			<div
+				class="arca-card flex flex-col gap-3 p-4 sm:p-5"
+				aria-busy="true"
+			>
+				<span class="sr-only" role="status">Loading post…</span>
+				<div class="flex items-center justify-between gap-3">
+					<div class="arca-shimmer h-4 w-36 rounded-xs"></div>
+					<div class="arca-shimmer h-5 w-20 rounded-xs"></div>
+				</div>
+				<div class="arca-shimmer h-5 w-2/3 rounded-xs"></div>
+				<div class="arca-shimmer h-4 w-full rounded-xs"></div>
+			</div>
+		`;
 		try {
 			const post = normalizePost(
 				await api.get<unknown>(POST.BY_ID(String(entry.post_id))),
