@@ -238,13 +238,12 @@ export function createImageCarousel(
 		img.loading = isFirst ? "eager" : "lazy";
 		img.draggable = false;
 		img.className = "max-h-full max-w-full select-none object-contain";
-		if (isFirst && onFirstLoad) {
-			img.addEventListener("load", () => {
-				if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-					onFirstLoad(img.naturalWidth, img.naturalHeight);
-				}
-			});
-		}
+		img.addEventListener("load", () => {
+			img.classList.add("arca-focus-media");
+			if (isFirst && onFirstLoad && img.naturalWidth > 0 && img.naturalHeight > 0) {
+				onFirstLoad(img.naturalWidth, img.naturalHeight);
+			}
+		});
 		let triedAuth = false;
 		img.addEventListener("error", () => {
 			if (!triedAuth && item.downloadPath) {

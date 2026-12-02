@@ -382,11 +382,10 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 			counts = applyVoteChange(counts, vote, next);
 			vote = next;
 			springPop(type === "UPVOTE" ? upvote : downvote, {
-				scaleFrom: 0.72,
-				translateY: type === "UPVOTE" ? -4 : 4,
-				config: SPRING_PRESETS.bouncy,
+				scaleFrom: 0.9,
+				config: SPRING_PRESETS.stiff,
 			});
-			springPop(score, { scaleFrom: 0.82, config: SPRING_PRESETS.snappy });
+			springPop(score, { scaleFrom: 0.92, config: SPRING_PRESETS.stiff });
 		} catch {
 			if (pill.isConnected) {
 				showToast("Could not update vote. Try again.", "error");
@@ -425,7 +424,7 @@ function createFeedShareButton(post: CommunityPost): HTMLButtonElement {
 				window.location.origin,
 			).href;
 			await navigator.clipboard.writeText(fullUrl);
-			springPop(button, { scaleFrom: 0.8, config: SPRING_PRESETS.bouncy });
+			springPop(button, { scaleFrom: 0.9, config: SPRING_PRESETS.stiff });
 			showToast("Post link copied.");
 		} catch {
 			showToast("Could not copy link.", "error");
@@ -455,8 +454,8 @@ function createFeedSaveButton(post: CommunityPost): HTMLButtonElement {
 				const svg = button.querySelector("svg");
 				svg?.classList.toggle("fill-current", saved);
 				springPop(button, {
-					scaleFrom: 0.78,
-					config: SPRING_PRESETS.bouncy,
+					scaleFrom: 0.9,
+					config: SPRING_PRESETS.stiff,
 				});
 			},
 		});

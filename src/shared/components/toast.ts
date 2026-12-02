@@ -1,5 +1,5 @@
 import { initIcons } from "../icons.ts";
-import { SPRING_PRESETS, springEnter, springExit } from "../utils/spring.ts";
+import { prefersReducedMotion } from "../utils/spring.ts";
 
 const maxVisibleToasts = 3;
 const successDurationMs = 6_000;
@@ -60,15 +60,18 @@ export function showToast(
 		) {
 			origin.focus({ preventScroll: true });
 		}
-		springExit(toast, {
-			x: 24,
-			scale: 0.95,
-			config: SPRING_PRESETS.stiff,
-			onComplete() {
-				toast.remove();
-				stack.hidden = activeToasts.size === 0;
-			},
-		});
+		const finalize = () => {
+			toast.remove();
+			stack.hidden = activeToasts.size === 0;
+		};
+		if (prefersReducedMotion()) {
+			finalize();
+			return;
+		}
+		toast.classList.remove("arca-focus-toast-in");
+		toast.classList.add("arca-focus-toast-out");
+		toast.addEventListener("animationend", finalize, { once: true });
+		window.setTimeout(finalize, 220);
 	}
 
 	function scheduleDismiss() {
@@ -81,15 +84,10 @@ export function showToast(
 	button.addEventListener("click", dismiss);
 	stack.hidden = false;
 	activeToasts.set(toast, dismiss);
+	toast.classList.add("arca-focus-toast-in");
 	stack.append(toast);
 	liveRegion.append(announcement);
 	initIcons(toast);
-	springEnter(toast, {
-		x: 24,
-		y: 8,
-		scale: 0.94,
-		config: SPRING_PRESETS.bouncy,
-	});
 
 	if (tone === "success") {
 		const pause = () => window.clearTimeout(timer);

@@ -195,13 +195,12 @@ function addVoteControls(
 				counts = applyVoteChange(counts, vote, next);
 				vote = next;
 				springPop(button, {
-					scaleFrom: 0.72,
-					translateY: type === "UPVOTE" ? -4 : 4,
-					config: SPRING_PRESETS.bouncy,
+					scaleFrom: 0.9,
+					config: SPRING_PRESETS.stiff,
 				});
 				springPop(score, {
-					scaleFrom: 0.82,
-					config: SPRING_PRESETS.snappy,
+					scaleFrom: 0.92,
+					config: SPRING_PRESETS.stiff,
 				});
 			} catch {
 				if (!group.isConnected) return;
@@ -224,7 +223,7 @@ function addShareControl(rail: HTMLElement) {
 	button.addEventListener("click", async () => {
 		try {
 			await navigator.clipboard.writeText(window.location.href);
-			springPop(button, { scaleFrom: 0.8, config: SPRING_PRESETS.bouncy });
+			springPop(button, { scaleFrom: 0.9, config: SPRING_PRESETS.stiff });
 			showToast("Post link copied.");
 		} catch {
 			showToast("Could not copy link.", "error");
@@ -290,8 +289,8 @@ function addSaveControl(
 				if (button.isConnected) {
 					render();
 					springPop(button, {
-						scaleFrom: 0.78,
-						config: SPRING_PRESETS.bouncy,
+						scaleFrom: 0.9,
+						config: SPRING_PRESETS.stiff,
 					});
 				}
 			},
