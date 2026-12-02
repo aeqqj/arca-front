@@ -75,12 +75,19 @@ interface CreatePostDraft {
 	savedAt: string;
 }
 
+interface SavedDraftItem extends CreatePostDraft {
+	id: string;
+}
+
+const MAX_SAVED_DRAFTS = 10;
+
 let subjects: Subject[] = [];
 let selectedSubject: Subject | null = null;
 let selectedDepartmentId: number | null = null;
 let links: PostLinkDraft[] = [];
 let attachments: File[] = [];
 let createdPostId: number | null = null;
+let activeDraftId: string | null = null;
 let isSubmitting = false;
 let storageWarning = "";
 
@@ -126,6 +133,59 @@ function getDraftScope(): string {
 
 function getDraftStorageKey(): string {
 	return `${DRAFT_STORAGE_PREFIX}:${getDraftScope()}`;
+}
+
+function getSavedDraftsListKey(): string {
+	return `${DRAFT_STORAGE_PREFIX}:list:${getDraftScope()}`;
+}
+
+function readSavedDrafts(): SavedDraftItem[] {
+	try {
+		const raw = localStorage.getItem(getSavedDraftsListKey());
+		if (!raw) return [];
+		const parsed = JSON.parse(raw);
+		if (!Array.isArray(parsed)) return [];
+		return parsed.filter(
+			(item): item is SavedDraftItem =>
+				item &&
+				typeof item.id === "string" &&
+				item.version === DRAFT_VERSION &&
+				typeof item.title === "string" &&
+				typeof item.content === "string" &&
+				Array.isArray(item.links) &&
+				Array.isArray(item.attachmentMetadata),
+		);
+	} catch {
+		return [];
+	}
+}
+
+function writeSavedDrafts(items: SavedDraftItem[]): boolean {
+	try {
+		localStorage.setItem(
+			getSavedDraftsListKey(),
+			JSON.stringify(items.slice(0, MAX_SAVED_DRAFTS)),
+		);
+		return true;
+	} catch {
+		storageWarning =
+			"This browser could not save the draft. Check storage permissions or available space.";
+		return false;
+	}
+}
+
+function formatDraftTimestamp(iso: string): string {
+	if (!iso) return "Saved";
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return "Saved";
+	const now = new Date();
+	const sameDay =
+		date.getFullYear() === now.getFullYear() &&
+		date.getMonth() === now.getMonth() &&
+		date.getDate() === now.getDate();
+	return sameDay
+		? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+		: date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
 function removeStoredDraft(): void {
@@ -631,8 +691,8 @@ function renderAttachmentsList() {
 	renderMediaPreview();
 }
 
-function persistDraft(): boolean {
-	const draft: CreatePostDraft = {
+function buildCurrentDraft(): CreatePostDraft {
+	return {
 		version: DRAFT_VERSION,
 		title:
 			(document.getElementById("post-title") as HTMLInputElement)
@@ -649,7 +709,10 @@ function persistDraft(): boolean {
 		createdPostId,
 		savedAt: new Date().toISOString(),
 	};
+}
 
+function persistDraft(): boolean {
+	const draft = buildCurrentDraft();
 	try {
 		localStorage.setItem(getDraftStorageKey(), JSON.stringify(draft));
 		return true;
@@ -658,6 +721,129 @@ function persistDraft(): boolean {
 			"This browser could not save the draft. Check storage permissions or available space.";
 		return false;
 	}
+}
+
+function saveDraftToLibrary(): boolean {
+	const draft = buildCurrentDraft();
+	const id = activeDraftId ?? `draft-${Date.now().toString(36)}`;
+	const list = readSavedDrafts().filter((item) => item.id !== id);
+	list.unshift({ ...draft, id });
+	if (!writeSavedDrafts(list)) return false;
+	activeDraftId = id;
+	persistDraft();
+	renderSavedDraftsList();
+	return true;
+}
+
+function removeDraftFromLibrary(id: string): void {
+	const list = readSavedDrafts().filter((item) => item.id !== id);
+	writeSavedDrafts(list);
+	if (activeDraftId === id) activeDraftId = null;
+	renderSavedDraftsList();
+}
+
+function renderSavedDraftsList(): void {
+	const listEl = document.getElementById("saved-drafts-list");
+	const countEl = document.getElementById("saved-drafts-count");
+	if (!listEl) return;
+
+	const drafts = readSavedDrafts();
+	if (countEl) countEl.textContent = String(drafts.length);
+	listEl.replaceChildren();
+
+	if (!drafts.length) {
+		const empty = document.createElement("p");
+		empty.className = "text-xs text-fg5";
+		empty.textContent =
+			"No saved drafts yet. Click Save Draft to keep one here.";
+		listEl.append(empty);
+		return;
+	}
+
+	for (const draft of drafts) {
+		const isActive = draft.id === activeDraftId;
+		const row = document.createElement("div");
+		row.className = `flex items-center justify-between gap-2 rounded-xs border px-3 py-2 transition-colors ${
+			isActive
+				? "border-fg-link/40 bg-fg-link/8"
+				: "border-border bg-bg3/70 hover:border-white/15"
+		}`;
+
+		const info = document.createElement("div");
+		info.className = "min-w-0 flex-1";
+		const title = document.createElement("p");
+		title.className = "truncate text-xs font-medium text-fg1";
+		title.textContent = draft.title.trim() || "Untitled draft";
+		const meta = document.createElement("p");
+		meta.className = "mt-0.5 truncate text-[11px] text-fg4";
+		const parts = [formatDraftTimestamp(draft.savedAt)];
+		if (draft.links.length) {
+			parts.push(
+				`${draft.links.length} ${draft.links.length === 1 ? "link" : "links"}`,
+			);
+		}
+		meta.textContent = parts.join(" · ");
+		info.append(title, meta);
+
+		const actions = document.createElement("div");
+		actions.className = "flex shrink-0 items-center gap-1";
+
+		const openBtn = document.createElement("button");
+		openBtn.type = "button";
+		openBtn.className =
+			"inline-flex h-7 items-center rounded-xs border border-border bg-bg2 px-2 text-xs font-medium text-fg2 transition-colors hover:border-white/20 hover:bg-bg4 hover:text-fg1";
+		openBtn.textContent = "Open";
+		openBtn.addEventListener("click", () => {
+			activeDraftId = draft.id;
+			applyStoredDraft(draft);
+			if (draft.subjectId !== null) {
+				const found = subjects.find((s) => s.id === draft.subjectId);
+				if (found) {
+					selectedSubject = found;
+					selectedDepartmentId =
+						draft.departmentId !== null &&
+						found.departments.some(
+							(d) => d.id === draft.departmentId,
+						)
+							? draft.departmentId
+							: (found.departments[0]?.id ?? null);
+				} else {
+					selectedSubject = null;
+					selectedDepartmentId = null;
+				}
+			} else {
+				selectedSubject = null;
+				selectedDepartmentId = null;
+			}
+			renderCourseSummary();
+			const titleEl = document.getElementById(
+				"post-title",
+			) as HTMLInputElement | null;
+			const countNode = document.getElementById("post-title-count");
+			if (titleEl && countNode) {
+				countNode.textContent = `${titleEl.value.length} / ${MAX_TITLE_LENGTH}`;
+			}
+			persistDraft();
+			renderSavedDraftsList();
+			showToast("Draft opened.");
+		});
+
+		const deleteBtn = document.createElement("button");
+		deleteBtn.type = "button";
+		deleteBtn.setAttribute("aria-label", "Delete saved draft");
+		deleteBtn.className =
+			"grid size-7 place-items-center rounded-xs text-bad/80 transition-colors hover:bg-bad/15 hover:text-bad";
+		deleteBtn.innerHTML = `<i data-lucide="x" class="size-3.5" aria-hidden="true"></i>`;
+		deleteBtn.addEventListener("click", () => {
+			removeDraftFromLibrary(draft.id);
+			showToast("Saved draft deleted.");
+		});
+
+		actions.append(openBtn, deleteBtn);
+		row.append(info, actions);
+		listEl.append(row);
+	}
+	initIcons(listEl);
 }
 
 function applyStoredDraft(draft: CreatePostDraft) {
@@ -1080,6 +1266,7 @@ async function handlePost() {
 		}
 
 		removeStoredDraft();
+		if (activeDraftId) removeDraftFromLibrary(activeDraftId);
 		const postedId = createdPostId;
 		const hadAttachments = attachments.length > 0;
 		resetAfterSuccessfulPost();
@@ -1149,6 +1336,7 @@ export function CreatePostPage() {
 	links = [];
 	attachments = [];
 	createdPostId = null;
+	activeDraftId = null;
 	isSubmitting = false;
 	if (restoredDraft) {
 		links = restoredDraft.links;
@@ -1312,6 +1500,31 @@ export function CreatePostPage() {
 								class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-0"
 							>
 								${createAttachments()} ${createLinks()}
+								<section
+									id="saved-drafts-panel"
+									aria-labelledby="saved-drafts-heading"
+									class="arca-card flex flex-col gap-3 p-4"
+								>
+									<div
+										class="flex items-center justify-between gap-2"
+									>
+										<h2
+											id="saved-drafts-heading"
+											class="text-sm font-medium text-fg1"
+										>
+											Saved Drafts
+										</h2>
+										<span
+											id="saved-drafts-count"
+											class="rounded-xs border border-border bg-bg3 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg4"
+											>0</span
+										>
+									</div>
+									<div
+										id="saved-drafts-list"
+										class="flex flex-col gap-2"
+									></div>
+								</section>
 							</div>
 						</div>
 						${pageWatermark("CREATE")}
@@ -1401,6 +1614,7 @@ export function CreatePostPage() {
 	bindAttachments();
 	renderLinksList();
 	renderAttachmentsList();
+	renderSavedDraftsList();
 	if (restoredDraft) applyStoredDraft(restoredDraft);
 	if (storageWarning) setStatus(storageWarning, "error");
 
@@ -1538,7 +1752,7 @@ export function CreatePostPage() {
 	document.getElementById("save-draft")?.addEventListener("click", () => {
 		if (isSubmitting) return;
 		if (!commitPendingLink(false)) return;
-		if (persistDraft()) {
+		if (saveDraftToLibrary()) {
 			setStatus("");
 			showToast(
 				attachments.length
