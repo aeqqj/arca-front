@@ -170,7 +170,7 @@ export function createPostEdit(
 									class="text-center text-xs text-fg5"
 								>
 									Drop files here or click Add files · JPEG,
-									PNG (max 1), or PDF (up to 3 total, 10 MiB)
+									PNG, or PDF (up to 3 attachments, 10 MiB)
 								</p>
 							</div>
 						</div>
