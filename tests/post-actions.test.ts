@@ -6,6 +6,8 @@ import {
 	revisionUpdate,
 	revisionUpload,
 	validateAttachments,
+	validateImageRule,
+	validateLinkAddition,
 } from "../src/features/post/post-contract.ts";
 
 test("reads snake_case vote state and treats a 204 as no vote", () => {
@@ -82,4 +84,31 @@ test("uploads multiple files using the new revision row ID and repeated file fie
 	assert.equal(body.get("post_id"), "73");
 	assert.deepEqual(body.getAll("file"), files);
 	assert.equal(body.has("user_id"), false);
+});
+
+test("enforces max 3 regular links and YouTube link/image exclusivity", () => {
+	const yt = "https://www.youtube.com/watch?v=wjI1WNcIntg";
+	const gh = "https://github.com/google/btree";
+	const docs = "https://tailwindcss.com/docs";
+	const mdn = "https://developer.mozilla.org";
+
+	// Up to 3 regular links allowed, 4th rejected
+	assert.equal(validateLinkAddition([gh, docs], mdn), undefined);
+	assert.match(validateLinkAddition([gh, docs, mdn], "https://example.com")!, /up to 3 links/);
+
+	// No additional links when a YouTube video is present
+	assert.match(validateLinkAddition([yt], gh)!, /YouTube video/);
+
+	// Cannot add YouTube when other links or images are present
+	assert.match(validateLinkAddition([gh], yt)!, /Remove existing links/);
+	assert.match(validateLinkAddition([], yt, true)!, /Remove image attachments/);
+	assert.equal(validateLinkAddition([], yt, false), undefined);
+
+	// Image attachment rules
+	const png = { name: "diagram.png", type: "image/png" };
+	const pdf = { name: "notes.pdf", type: "application/pdf" };
+	assert.match(validateImageRule([], png, true)!, /YouTube video/);
+	assert.equal(validateImageRule([], pdf, true), undefined);
+	assert.equal(validateImageRule([], png, false), undefined);
+	assert.match(validateImageRule([png], { name: "two.jpg", type: "image/jpeg" }, false)!, /up to 1 image/);
 });

@@ -24,13 +24,20 @@ export function createAttachments() {
 	return /* HTML */ `
 		<div class="w-full flex flex-col gap-2">
 			<div class="w-full flex justify-between items-center">
-				<label for="attachments-input" class="text-fg2 font-medium"
-					>Attachments</label
-				>
+				<div class="flex items-baseline gap-2">
+					<label for="attachments-input" class="text-fg2 font-medium"
+						>Attachments</label
+					>
+					<span
+						id="attachments-count"
+						class="font-mono text-xs tabular-nums text-fg5"
+						>0 / 3</span
+					>
+				</div>
 				<button
 					type="button"
 					id="attachments-add"
-					class="p-2 hover:bg-bg5/60 transition-colors"
+					class="p-2 rounded-xs hover:bg-bg5/60 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
 					aria-label="Add attachments"
 				>
 					<i
@@ -51,7 +58,7 @@ export function createAttachments() {
 				class="min-h-28 bg-bg2 border border-dashed border-border hover:bg-bg3/60 rounded-xs flex items-center justify-center relative transition-colors p-6 flex-col gap-3"
 			>
 				<p class="text-sm text-fg5 text-center">
-					JPEG, PNG, or PDF · up to 3 files
+					Drop files here or click + · JPEG, PNG, or PDF (up to 3)
 				</p>
 			</div>
 		</div>
@@ -60,7 +67,7 @@ export function createAttachments() {
 
 export function renderAttachments(files: readonly File[]): string {
 	if (files.length === 0) {
-		return `<p class="text-sm text-fg5 text-center">JPEG, PNG, or PDF · up to 3 files</p>`;
+		return `<p class="text-sm text-fg5 text-center">Drop files here or click + · JPEG, PNG, or PDF (up to 3)</p>`;
 	}
 
 	return files
