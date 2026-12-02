@@ -232,7 +232,7 @@ export function createImageCarousel(
 		img.alt = item.alt;
 		img.loading = "lazy";
 		img.draggable = false;
-		img.className = "max-h-[26rem] w-full select-none object-contain";
+		img.className = "max-h-[75vh] w-full select-none object-contain";
 		let triedAuth = false;
 		img.addEventListener("error", () => {
 			if (!triedAuth && item.downloadPath) {
