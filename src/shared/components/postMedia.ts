@@ -231,7 +231,8 @@ export function createImageCarousel(
 		const img = document.createElement("img");
 		img.alt = item.alt;
 		img.loading = "lazy";
-		img.className = "max-h-[26rem] w-full object-contain";
+		img.draggable = false;
+		img.className = "max-h-[26rem] w-full select-none object-contain";
 		let triedAuth = false;
 		img.addEventListener("error", () => {
 			if (!triedAuth && item.downloadPath) {
@@ -257,7 +258,7 @@ export function createImageCarousel(
 
 	const track = document.createElement("div");
 	track.className =
-		"no-scrollbar flex w-full snap-x snap-mandatory overflow-x-auto scroll-smooth";
+		"no-scrollbar flex w-full cursor-grab select-none snap-x snap-mandatory overflow-x-auto scroll-smooth active:cursor-grabbing";
 	items.forEach((item) => track.append(makeImg(item)));
 	wrapper.append(track);
 
@@ -344,6 +345,59 @@ export function createImageCarousel(
 			}, 60);
 		},
 		{ passive: true },
+	);
+
+	// Mouse click-and-drag support
+	let dragged = false;
+	track.addEventListener("pointerdown", (event) => {
+		if (event.pointerType !== "mouse" || event.button !== 0) return;
+		dragged = false;
+		const startX = event.clientX;
+		const startScroll = track.scrollLeft;
+		track.setPointerCapture(event.pointerId);
+		track.classList.remove("snap-x", "snap-mandatory", "scroll-smooth");
+
+		const onMove = (moveEvent: PointerEvent) => {
+			const dx = moveEvent.clientX - startX;
+			if (Math.abs(dx) > 5) dragged = true;
+			track.scrollLeft = startScroll - dx;
+		};
+
+		const onEnd = (endEvent: PointerEvent) => {
+			if (track.hasPointerCapture(endEvent.pointerId)) {
+				track.releasePointerCapture(endEvent.pointerId);
+			}
+			track.removeEventListener("pointermove", onMove);
+			track.removeEventListener("pointerup", onEnd);
+			track.removeEventListener("pointercancel", onEnd);
+			track.classList.add("snap-x", "snap-mandatory", "scroll-smooth");
+
+			const dx = endEvent.clientX - startX;
+			const threshold = Math.min(80, track.clientWidth * 0.15);
+			if (dx < -threshold && current < items.length - 1) {
+				scrollToIndex(current + 1);
+			} else if (dx > threshold && current > 0) {
+				scrollToIndex(current - 1);
+			} else {
+				scrollToIndex(current);
+			}
+		};
+
+		track.addEventListener("pointermove", onMove);
+		track.addEventListener("pointerup", onEnd);
+		track.addEventListener("pointercancel", onEnd);
+	});
+
+	wrapper.addEventListener(
+		"click",
+		(event) => {
+			if (dragged) {
+				dragged = false;
+				event.preventDefault();
+				event.stopPropagation();
+			}
+		},
+		true,
 	);
 
 	updateUI();
