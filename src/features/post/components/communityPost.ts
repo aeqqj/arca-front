@@ -1,6 +1,7 @@
 import { api } from "../../../core/api/api.ts";
-import { VAULT, VOTE } from "../../../core/api/endpoints.ts";
+import { VOTE } from "../../../core/api/endpoints.ts";
 import { buildInlinePostMedia } from "../../../shared/components/postMedia.ts";
+import { openSaveToVaultModal } from "../../../shared/components/saveToVaultModal.ts";
 import { showToast } from "../../../shared/components/toast.ts";
 import { courseBadgeClass } from "../../../shared/utils/courseColors.ts";
 import {
@@ -273,7 +274,11 @@ export function createPostCard(
 	} else {
 		const leftActions = document.createElement("div");
 		leftActions.className = "flex items-center gap-2";
-		leftActions.append(createFeedVotePill(post), createFeedShareButton(post));
+		leftActions.append(
+			createFeedVotePill(post),
+			createFeedShareButton(post),
+			createFeedSaveButton(post),
+		);
 		footer.append(leftActions);
 	}
 
@@ -421,6 +426,32 @@ function createFeedShareButton(post: CommunityPost): HTMLButtonElement {
 	return button;
 }
 
+function createFeedSaveButton(post: CommunityPost): HTMLButtonElement {
+	const button = document.createElement("button");
+	button.type = "button";
+	button.dataset.feedSave = "";
+	button.setAttribute("aria-label", "Save post to vault");
+	button.title = "Save to Vault";
+	button.className =
+		"grid size-9 place-items-center rounded-xs border border-border bg-bg3 text-fg3 transition-colors hover:bg-bg4 hover:text-fg1";
+	button.innerHTML = `<i data-lucide="bookmark" class="size-4" aria-hidden="true"></i>`;
+
+	button.addEventListener("click", () => {
+		if (post.id <= 0) return;
+		void openSaveToVaultModal(post.id, {
+			onChanged(saved) {
+				button.classList.toggle("text-fg-link", saved);
+				button.classList.toggle("text-fg3", !saved);
+				button.classList.toggle("border-fg-link/35", saved);
+				button.classList.toggle("border-border", !saved);
+				const svg = button.querySelector("svg");
+				svg?.classList.toggle("fill-current", saved);
+			},
+		});
+	});
+	return button;
+}
+
 function createCardMenu(post: CommunityPost): HTMLElement {
 	const wrapper = document.createElement("div");
 	wrapper.className = "relative shrink-0";
@@ -458,18 +489,9 @@ function createCardMenu(post: CommunityPost): HTMLElement {
 	saveBtn.setAttribute("role", "menuitem");
 	saveBtn.className = "arca-menu-item min-h-8 text-xs";
 	saveBtn.textContent = "Save post";
-	saveBtn.addEventListener("click", async () => {
-		if (saveBtn.disabled) return;
-		saveBtn.disabled = true;
-		try {
-			await api.post(VAULT.ADD, { post_id: post.id });
-			showToast("Post saved.");
-			closeCardMenus();
-		} catch {
-			showToast("Could not save post.", "error");
-		} finally {
-			if (saveBtn.isConnected) saveBtn.disabled = false;
-		}
+	saveBtn.addEventListener("click", () => {
+		closeCardMenus();
+		if (post.id > 0) void openSaveToVaultModal(post.id);
 	});
 
 	const copyBtn = document.createElement("button");

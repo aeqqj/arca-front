@@ -6,6 +6,7 @@ import {
 } from "../../../core/api/normalizers.ts";
 import { getCurrentUser, isAdmin } from "../../../core/auth/session.ts";
 import { showToast } from "../../../shared/components/toast.ts";
+import { openSaveToVaultModal } from "../../../shared/components/saveToVaultModal.ts";
 import { initIcons } from "../../../shared/icons.ts";
 import { applyVoteChange, readVote, type VoteType } from "../post-contract.ts";
 import {
@@ -265,31 +266,19 @@ function addSaveControl(
 		button.classList.toggle("text-fg-link", Boolean(saved));
 	}
 
-	button.addEventListener("click", async () => {
+	button.addEventListener("click", () => {
 		if (button.disabled) return;
 		if (saved === undefined) {
 			void load();
 			return;
 		}
-		button.disabled = true;
 		error.textContent = "";
-		try {
-			if (saved) await api.delete(`${VAULT.REMOVE}?postId=${rowId}`);
-			else await api.post(VAULT.ADD, { post_id: rowId });
-			saved = !saved;
-			if (button.isConnected) {
-				showToast(
-					saved ? "Post saved." : "Post removed from saved posts.",
-				);
-			}
-		} catch {
-			saved = undefined;
-			if (button.isConnected)
-				error.textContent =
-					"Could not confirm the change. Reload saved status before trying again.";
-		} finally {
-			if (button.isConnected) render();
-		}
+		void openSaveToVaultModal(rowId, {
+			onChanged(nextSaved) {
+				saved = nextSaved;
+				if (button.isConnected) render();
+			},
+		});
 	});
 	void load();
 }

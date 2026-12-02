@@ -303,9 +303,10 @@ function createVaultCard(
 		const footer = card.lastElementChild as HTMLElement | null;
 		if (!footer) return;
 
-		// Add a compact Unsave icon button next to the Share button on the left
+		// Replace the generic feed save button with the active Vault bookmark button
 		const leftActions = footer.firstElementChild as HTMLElement | null;
 		if (leftActions) {
+			leftActions.querySelector("[data-feed-save]")?.remove();
 			const unsaveBtn = document.createElement("button");
 			unsaveBtn.type = "button";
 			unsaveBtn.setAttribute("aria-label", "Remove from saved");
