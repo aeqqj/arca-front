@@ -16,7 +16,7 @@ export function createPostEdit(
 ) {
 	const panel = document.createElement("section");
 	panel.className =
-		"rounded-md border border-border bg-bg2 p-4 text-sm sm:p-5";
+		"rounded-xs border border-border bg-bg2 p-4 text-sm sm:p-5";
 	panel.hidden = true;
 	panel.innerHTML = /* HTML */ `
 		<h2 class="text-base font-semibold text-fg1">Edit post</h2>
@@ -33,7 +33,7 @@ export function createPostEdit(
 					Title (up to 30 characters)
 					<input
 						name="title"
-						class="rounded border border-border bg-bg3 p-2 focus-visible:border-fg-link"
+						class="rounded-xs border border-border bg-bg3 p-2 focus-visible:border-fg-link"
 						required
 						maxlength="30"
 					/>
@@ -49,7 +49,7 @@ export function createPostEdit(
 						name="content"
 						rows="8"
 						spellcheck="false"
-						class="w-full rounded border border-border bg-bg3 p-2 font-mono focus-visible:outline-fg-link"
+						class="w-full rounded-xs border border-border bg-bg3 p-2 font-mono focus-visible:outline-fg-link"
 					></textarea>
 				</label>
 				<fieldset class="flex min-w-0 flex-col gap-1 text-fg2" hidden>
@@ -67,21 +67,21 @@ export function createPostEdit(
 					type="file"
 					accept=".jpg,.jpeg,.png,.pdf"
 					multiple
-					class="w-full rounded border border-border bg-bg3 p-2 focus-visible:border-fg-link"
+					class="w-full rounded-xs border border-border bg-bg3 p-2 focus-visible:border-fg-link"
 				/>
 			</label>
 			<p class="text-bad empty:hidden" role="alert"></p>
 			<div class="flex flex-wrap gap-2">
 				<button
 					type="submit"
-					class="rounded border border-fg-link/40 px-3 py-2 text-fg-link hover:bg-fg-link/10 disabled:opacity-60"
+					class="rounded-xs border border-fg-link/40 px-3 py-2 text-fg-link hover:bg-fg-link/10 disabled:opacity-60"
 				>
 					Submit revision
 				</button>
 				<button
 					name="cancel"
 					type="button"
-					class="rounded border border-border px-3 py-2 text-fg2 hover:bg-bg3 disabled:opacity-60"
+					class="rounded-xs border border-border px-3 py-2 text-fg2 hover:bg-bg3 disabled:opacity-60"
 				>
 					Cancel
 				</button>

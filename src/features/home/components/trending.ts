@@ -10,10 +10,10 @@ export function trending() {
 		<section
 			data-home-module="trending"
 			hidden
-			class="w-full min-w-0 rounded-md border border-border bg-bg2 p-4 flex flex-col gap-3"
+			class="w-full min-w-0 px-1 py-2 flex flex-col gap-3.5"
 		>
 			<div class="flex gap-2 items-center">
-				<h2 class="text-fg2 text-title-md font-medium">Trending</h2>
+				<h2 class="text-fg1 text-title-md font-semibold">Trending</h2>
 				<span
 					data-sample-label
 					hidden
@@ -23,7 +23,7 @@ export function trending() {
 			</div>
 			<div
 				id="home-trending"
-				class="flex flex-col gap-3 text-body-md text-fg3"
+				class="flex flex-col gap-4 text-body-md text-fg3"
 			></div>
 		</section>
 	`;
@@ -50,11 +50,22 @@ function renderTrending(
 	sample: boolean,
 ) {
 	container.replaceChildren(
-		...items.map((item) => {
+		...items.map((item, index) => {
 			const title = document.createElement("a");
 			title.href = postHref(item.id, sample);
-			title.className = "link";
-			title.textContent = item.title;
+			title.className =
+				"group flex items-baseline gap-2.5 text-fg3 transition-colors hover:text-fg1";
+
+			const num = document.createElement("span");
+			num.className =
+				"shrink-0 font-mono text-xs tabular-nums text-fg5 transition-colors group-hover:text-fg-link";
+			num.textContent = String(index + 1).padStart(2, "0");
+
+			const label = document.createElement("span");
+			label.className = "min-w-0 leading-snug";
+			label.textContent = item.title;
+
+			title.append(num, label);
 			return title;
 		}),
 	);

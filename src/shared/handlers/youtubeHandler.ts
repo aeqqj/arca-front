@@ -1,4 +1,6 @@
 export function bindYoutubeLinks(root: HTMLElement) {
+	if (root.dataset.ytBound === "1") return;
+	root.dataset.ytBound = "1";
 	root.addEventListener("click", (e) => {
 		const thumb = (e.target as HTMLElement).closest<HTMLElement>(
 			"[data-yt-thumb]",

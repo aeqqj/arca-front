@@ -8,7 +8,7 @@ export function announcements() {
 	return /* HTML */ `
 		<section
 			data-home-module="announcements"
-			class="w-full min-w-0 rounded-md border border-border bg-bg2 p-4 flex flex-col gap-3"
+			class="arca-card w-full min-w-0 p-4 flex flex-col gap-3"
 		>
 			<div class="flex gap-2 items-center">
 				<h2 class="text-fg2 text-title-md font-medium">
