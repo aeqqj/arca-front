@@ -1411,27 +1411,6 @@ export function CreatePostPage() {
 									</div>
 								</div>
 								<div
-									id="draft-banner"
-									hidden
-									class="flex flex-wrap items-center justify-between gap-3 rounded-xs border border-fg-link/25 bg-fg-link/8 px-3.5 py-2.5 text-xs text-fg2"
-								>
-									<span
-										>Draft restored from this browser.</span
-									>
-									<button
-										type="button"
-										id="draft-discard-btn"
-										class="inline-flex items-center gap-1 rounded-xs border border-bad/30 bg-bad/10 px-2.5 py-1 text-xs font-medium text-bad transition-colors hover:bg-bad/20"
-									>
-										<i
-											data-lucide="trash-2"
-											class="size-3.5"
-											aria-hidden="true"
-										></i>
-										<span>Discard draft</span>
-									</button>
-								</div>
-								<div
 									id="create-post-status"
 									role="status"
 									aria-live="polite"
@@ -1626,19 +1605,7 @@ export function CreatePostPage() {
 		if (!titleInput || !titleCount) return;
 		titleCount.textContent = `${titleInput.value.length} / ${MAX_TITLE_LENGTH}`;
 	};
-	const draftBanner = document.getElementById("draft-banner");
-	const draftDiscardBtn = document.getElementById("draft-discard-btn");
 	const autosaveStatus = document.getElementById("draft-autosave-status");
-	const hasRestoredContent = Boolean(
-		restoredDraft &&
-		(restoredDraft.title.trim() ||
-			restoredDraft.content.trim() ||
-			restoredDraft.links.length > 0 ||
-			restoredDraft.subjectId !== null),
-	);
-	if (draftBanner && hasRestoredContent) {
-		draftBanner.hidden = false;
-	}
 
 	let autosaveTimer: number | undefined;
 	const scheduleAutosave = () => {
@@ -1670,26 +1637,6 @@ export function CreatePostPage() {
 		.getElementById("editor-content")
 		?.addEventListener("input", scheduleAutosave);
 	updateTitleCount();
-
-	draftDiscardBtn?.addEventListener("click", () => {
-		window.clearTimeout(autosaveTimer);
-		removeStoredDraft();
-		if (titleInput) titleInput.value = "";
-		setEditorHtmlContent("");
-		links = [];
-		attachments = [];
-		selectedSubject = null;
-		selectedDepartmentId = null;
-		createdPostId = null;
-		renderLinksList();
-		renderAttachmentsList();
-		renderCourseSummary();
-		updateTitleCount();
-		if (draftBanner) draftBanner.hidden = true;
-		if (autosaveStatus) autosaveStatus.textContent = "";
-		setStatus("");
-		showToast("Draft discarded.");
-	});
 
 	const form = document.getElementById("create-post-form");
 	const previewHost = document.getElementById("create-post-preview");
