@@ -330,7 +330,6 @@ async function getCached<T>(path: string): Promise<T> {
 		readCacheSession = tokens;
 	}
 	const session = readCacheSession;
-	if (!session.accessToken) return request<T>(path, { method: "GET" });
 
 	let entry = readCache.get(path);
 	if (!entry || entry.expiresAt <= performance.now()) {
@@ -376,6 +375,14 @@ async function mutate<T>(
 	} finally {
 		// An interrupted response can still follow a committed write.
 		readCache.clear();
+		if (path.startsWith("/api/v1/subject")) {
+			try {
+				sessionStorage.removeItem("arca:courses:v1");
+			} catch {
+				// Ignore storage errors.
+			}
+			window.dispatchEvent(new Event("arca:courses-changed"));
+		}
 	}
 }
 

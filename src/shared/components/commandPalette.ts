@@ -1,11 +1,8 @@
-import { api } from "../../core/api/api.ts";
-import { SUBJECT } from "../../core/api/endpoints.ts";
 import { getSessionUser, isAdmin } from "../../core/auth/session.ts";
 import { buildFeedUrl } from "../handlers/searchNavigation.ts";
 import { initIcons } from "../icons.ts";
 import { getCourseDotClass } from "../utils/courseColors.ts";
-
-type Course = { id: number; name: string };
+import { getCourses, type CachedCourse as Course } from "../utils/coursesCache.ts";
 type PaletteItem = {
 	label: string;
 	hint?: string;
@@ -250,7 +247,7 @@ async function openPalette() {
 
 	renderList();
 	try {
-		const loaded = await api.getCached<Course[]>(SUBJECT.BASE);
+		const loaded = await getCourses();
 		if (Array.isArray(loaded) && dialog.open) {
 			courses = loaded;
 			renderList();

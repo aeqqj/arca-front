@@ -1,5 +1,3 @@
-import { api } from "../../core/api/api.ts";
-import { SUBJECT } from "../../core/api/endpoints.ts";
 import {
 	buildFeedUrl,
 	getSearchQuery,
@@ -7,8 +5,11 @@ import {
 	getSubjectId,
 } from "../handlers/searchNavigation.ts";
 import { getCourseGlowColor } from "../utils/courseColors.ts";
-
-type Course = { id: number; name: string };
+import {
+	getCachedCoursesSync,
+	getCourses,
+	type CachedCourse as Course,
+} from "../utils/coursesCache.ts";
 
 export function sideBar() {
 	return /* HTML */ `
@@ -160,16 +161,28 @@ export function bindCourseNavigation(
 		}
 	};
 
+	const applyCourses = (courses: Course[]) => {
+		if (!links.isConnected) return;
+		render(courses);
+		status.textContent = courses.length ? "" : "No courses available.";
+		onCourseLoaded(
+			courses.find((course) => String(course.id) === selected)?.name,
+		);
+	};
+
+	const cached = getCachedCoursesSync();
+	if (cached) {
+		applyCourses(cached);
+	}
+
 	return async () => {
+		if (getCachedCoursesSync()) {
+			return;
+		}
 		status.textContent = "Loading courses…";
 		try {
-			const courses = await api.getCached<Course[]>(SUBJECT.BASE);
-			if (!links.isConnected) return;
-			render(courses);
-			status.textContent = courses.length ? "" : "No courses available.";
-			onCourseLoaded(
-				courses.find((course) => String(course.id) === selected)?.name,
-			);
+			const courses = await getCourses();
+			applyCourses(courses);
 		} catch {
 			if (!links.isConnected) return;
 			render([]);
