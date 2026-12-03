@@ -17,9 +17,9 @@ export function header() {
 		<a
 			href="${href}"
 			${active ? 'aria-current="page"' : ""}
-			class="flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 px-1 py-1.5 text-[11px] font-medium transition-colors ${active
-				? "border-fg1 text-fg1"
-				: "border-transparent text-fg4 hover:text-fg2"}"
+			class="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xs px-2 py-1.5 text-[11px] font-medium transition-colors ${active
+				? "bg-white/[0.08] text-fg1"
+				: "text-fg4 hover:text-fg2"}"
 		>
 			<i data-lucide="${icon}" class="size-4.5" aria-hidden="true"></i>
 			<span>${label}</span>
@@ -28,7 +28,7 @@ export function header() {
 
 	return /* HTML */ `
 		<header
-			class="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 border-b border-border bg-bg1 px-3 py-2.5 text-fg1 sm:min-h-16 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-6 sm:px-6"
+			class="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 border-b border-border bg-bg1 px-3 py-2.5 text-fg1 sm:min-h-16 sm:gap-x-6 sm:px-6"
 		>
 			<div class="flex items-center gap-2">
 				<button
@@ -80,14 +80,12 @@ export function header() {
 					>/</kbd
 				>
 			</form>
-			<div
-				class="hidden items-center gap-1 text-fg3 sm:flex sm:gap-2"
-			>
+			<div class="flex items-center gap-1 text-fg3 sm:gap-2">
 				${admin
 					? `<a
 					href="/admin"
 					aria-label="Open admin"
-					class="flex min-h-10 items-center gap-2 rounded-xs px-2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:px-2.5"
+					class="grid size-9 place-items-center rounded-xs border border-border bg-bg2 text-fg2 transition-colors hover:bg-bg3 hover:text-fg1 sm:flex sm:h-auto sm:min-h-10 sm:w-auto sm:gap-2 sm:border-transparent sm:bg-transparent sm:px-2.5 sm:text-fg3"
 				>
 					<i data-lucide="shield" class="size-4" aria-hidden="true"></i>
 					<span class="hidden text-sm font-medium lg:inline"
@@ -98,7 +96,7 @@ export function header() {
 				<a
 					href="/create-post"
 					aria-label="Create post"
-					class="flex min-h-10 items-center gap-2 rounded-xs px-2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:px-2.5"
+					class="hidden min-h-10 items-center gap-2 rounded-xs px-2.5 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:flex"
 				>
 					<i
 						data-lucide="circle-plus"
@@ -112,7 +110,7 @@ export function header() {
 				<a
 					href="/saved"
 					aria-label="Saved posts"
-					class="flex min-h-10 items-center gap-2 rounded-xs px-2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:px-2.5"
+					class="hidden min-h-10 items-center gap-2 rounded-xs px-2.5 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:flex"
 				>
 					<i
 						data-lucide="bookmark"
@@ -123,17 +121,17 @@ export function header() {
 						>Saved</span
 					>
 				</a>
-				${profileMenu()}
+				<div class="hidden sm:block">${profileMenu()}</div>
 			</div>
 		</header>
 		<nav
 			aria-label="Mobile navigation"
-			class="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t border-border bg-bg1/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm sm:hidden"
+			class="fixed inset-x-4 z-40 grid auto-cols-fr grid-flow-col gap-1 rounded-xs border border-white/12 bg-bg2/92 p-1 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md sm:hidden"
+			style="bottom: max(0.75rem, env(safe-area-inset-bottom));"
 		>
 			${mobileTab("/", "layout-grid", "Feed", path === "/" || path === "/search")}
 			${mobileTab("/create-post", "circle-plus", "Create", path === "/create-post")}
 			${mobileTab("/saved", "bookmark", "Saved", path === "/saved" || path === "/vault")}
-			${admin ? mobileTab("/admin", "shield", "Admin", path.startsWith("/admin")) : ""}
 			${mobileTab("/profile", "circle-user-round", "Profile", path === "/profile")}
 		</nav>
 	`;

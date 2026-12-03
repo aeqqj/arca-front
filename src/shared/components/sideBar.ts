@@ -37,12 +37,9 @@ export function sideBar() {
 				<div
 					class="flex h-14 shrink-0 items-center justify-between border-b border-border px-4"
 				>
-					<div class="flex items-baseline gap-2.5">
-						<span class="text-lg font-bold tracking-tight text-fg1"
-							>arca</span
-						>
-						<span class="text-xs font-medium text-fg4">Courses</span>
-					</div>
+					<span class="text-sm font-semibold tracking-tight text-fg1"
+						>Courses</span
+					>
 					<button
 						type="button"
 						data-mobile-drawer-close

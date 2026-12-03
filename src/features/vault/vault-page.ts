@@ -42,12 +42,9 @@ export function VaultPage() {
 						<div
 							class="flex h-14 shrink-0 items-center justify-between border-b border-border px-4"
 						>
-							<div class="flex items-baseline gap-2.5">
-								<span class="text-lg font-bold tracking-tight text-fg1"
-									>arca</span
-								>
-								<span class="text-xs font-medium text-fg4">Collections</span>
-							</div>
+							<span class="text-sm font-semibold tracking-tight text-fg1"
+								>Collections</span
+							>
 							<button
 								type="button"
 								data-vault-drawer-close
