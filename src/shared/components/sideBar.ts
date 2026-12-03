@@ -11,6 +11,8 @@ import {
 	type CachedCourse as Course,
 } from "../utils/coursesCache.ts";
 
+let savedRailScrollTop = 0;
+
 export function sideBar() {
 	return /* HTML */ `
 		<aside class="course-rail" aria-label="Courses">
@@ -65,6 +67,7 @@ export function bindCourseNavigation(
 	path: "/" | "/search",
 	onCourseLoaded: (name: string | undefined) => void,
 ) {
+	const rail = root.querySelector<HTMLElement>(".course-rail");
 	const links = root.querySelector<HTMLElement>("[data-course-links]");
 	const mobileLinks = root.querySelector<HTMLElement>(
 		"[data-course-links-mobile]",
@@ -83,6 +86,16 @@ export function bindCourseNavigation(
 		"[data-mobile-drawer-close]",
 	);
 	if (!links || !status) return;
+
+	if (rail) {
+		rail.addEventListener(
+			"scroll",
+			() => {
+				savedRailScrollTop = rail.scrollTop;
+			},
+			{ passive: true },
+		);
+	}
 
 	const setDrawerOpen = (open: boolean) => {
 		if (!drawerRoot) return;
@@ -158,6 +171,12 @@ export function bindCourseNavigation(
 				"--arca-glow",
 				getCourseGlowColor(activeCourse?.id ? activeCourse.label : undefined),
 			);
+		}
+		if (rail && savedRailScrollTop > 0) {
+			rail.scrollTop = savedRailScrollTop;
+			requestAnimationFrame(() => {
+				if (rail.isConnected) rail.scrollTop = savedRailScrollTop;
+			});
 		}
 	};
 
