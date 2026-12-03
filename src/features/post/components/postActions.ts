@@ -108,12 +108,12 @@ function addVoteControls(
 	group.setAttribute("role", "group");
 	group.setAttribute("aria-label", "Vote on this revision");
 
-	const upvote = railIconButton("arrow-up", "Upvote");
+	const upvote = railIconButton("arrow-up", "Upvote", "good");
 	const score = document.createElement("span");
 	score.className =
 		"min-w-8 text-center text-sm font-semibold tabular-nums text-fg2";
 	score.setAttribute("aria-live", "polite");
-	const downvote = railIconButton("arrow-down", "Downvote");
+	const downvote = railIconButton("arrow-down", "Downvote", "bad");
 
 	const retry = inlineButton("Reload vote");
 	retry.hidden = true;
@@ -126,12 +126,13 @@ function addVoteControls(
 		[downvote, "DOWNVOTE"],
 	] as const;
 	let ready = false;
+	let submitting = false;
 
 	group.append(upvote, score, downvote);
 	rail.append(group);
 	statusSlot.append(retry, error);
 
-	function render(busy: boolean) {
+	function render(loading: boolean) {
 		for (const [button, type] of types) {
 			const active = vote === type;
 			button.setAttribute("aria-pressed", String(active));
@@ -140,7 +141,7 @@ function addVoteControls(
 				: type === "UPVOTE"
 					? "Upvote"
 					: "Downvote";
-			button.disabled = busy || !ready || (!approved && !active);
+			button.disabled = loading || !ready || (!approved && !active);
 			button.classList.toggle("text-good", type === "UPVOTE" && active);
 			button.classList.toggle("text-bad", type === "DOWNVOTE" && active);
 			button.classList.toggle("text-fg4", !active);
@@ -151,7 +152,7 @@ function addVoteControls(
 		score.classList.toggle("text-good", vote === "UPVOTE");
 		score.classList.toggle("text-bad", vote === "DOWNVOTE");
 		score.classList.toggle("text-fg2", vote === null);
-		retry.hidden = busy || ready;
+		retry.hidden = loading || ready;
 		group.hidden = !approved && ready && vote === null;
 	}
 
@@ -190,14 +191,15 @@ function addVoteControls(
 	retry.addEventListener("click", () => void load(true));
 	for (const [button, type] of types) {
 		button.addEventListener("click", async () => {
-			if (button.disabled) return;
+			if (button.disabled || submitting) return;
 			const prevVote = vote;
 			const prevCounts = { ...counts };
 			const optimisticNext: VoteType | null =
 				vote === type ? null : type;
 			counts = applyVoteChange(prevCounts, prevVote, optimisticNext);
 			vote = optimisticNext;
-			render(true);
+			submitting = true;
+			render(false);
 			springPop(button, {
 				scaleFrom: 0.9,
 				config: SPRING_PRESETS.stiff,
@@ -231,6 +233,7 @@ function addVoteControls(
 				error.textContent =
 					"Could not confirm your vote. Reload it before trying again.";
 			} finally {
+				submitting = false;
 				if (group.isConnected) render(false);
 			}
 		});
@@ -483,11 +486,20 @@ function addManagement(
 	});
 }
 
-function railIconButton(icon: string, label: string): HTMLButtonElement {
+function railIconButton(
+	icon: string,
+	label: string,
+	hoverTone?: "good" | "bad",
+): HTMLButtonElement {
 	const button = document.createElement("button");
 	button.type = "button";
-	button.className =
-		"grid size-9 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1 disabled:opacity-40";
+	const hoverText =
+		hoverTone === "good"
+			? "hover:text-good"
+			: hoverTone === "bad"
+				? "hover:text-bad"
+				: "hover:text-fg1";
+	button.className = `grid size-9 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 ${hoverText} disabled:opacity-40`;
 	button.setAttribute("aria-label", label);
 	button.title = label;
 	const i = document.createElement("i");

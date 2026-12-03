@@ -379,7 +379,7 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 	const upvote = document.createElement("button");
 	upvote.type = "button";
 	upvote.className =
-		"grid size-7 place-items-center rounded-xs text-fg3 transition-colors hover:bg-bg4 hover:text-good disabled:opacity-40";
+		"grid size-7 place-items-center rounded-xs text-fg3 transition-colors hover:bg-bg4 hover:text-good";
 	upvote.setAttribute("aria-label", "Upvote");
 	upvote.setAttribute("aria-pressed", "false");
 	const upIcon = document.createElement("i");
@@ -396,7 +396,7 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 	const downvote = document.createElement("button");
 	downvote.type = "button";
 	downvote.className =
-		"grid size-7 place-items-center rounded-xs text-fg3 transition-colors hover:bg-bg4 hover:text-bad disabled:opacity-40";
+		"grid size-7 place-items-center rounded-xs text-fg3 transition-colors hover:bg-bg4 hover:text-bad";
 	downvote.setAttribute("aria-label", "Downvote");
 	downvote.setAttribute("aria-pressed", "false");
 	const downIcon = document.createElement("i");
@@ -416,18 +416,13 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 		score.classList.toggle("text-good", vote === "UPVOTE");
 		score.classList.toggle("text-bad", vote === "DOWNVOTE");
 		score.classList.toggle("text-fg2", vote === null);
-		pill.classList.toggle("border-good/35", vote === "UPVOTE");
-		pill.classList.toggle("bg-good/10", vote === "UPVOTE");
-		pill.classList.toggle("border-bad/35", vote === "DOWNVOTE");
-		pill.classList.toggle("bg-bad/10", vote === "DOWNVOTE");
-		pill.classList.toggle("bg-bg3", vote === null);
 
-		upvote.disabled = busy;
-		downvote.disabled = busy;
 		upvote.setAttribute("aria-pressed", String(vote === "UPVOTE"));
 		downvote.setAttribute("aria-pressed", String(vote === "DOWNVOTE"));
 		upvote.classList.toggle("text-good", vote === "UPVOTE");
+		upvote.classList.toggle("text-fg3", vote !== "UPVOTE");
 		downvote.classList.toggle("text-bad", vote === "DOWNVOTE");
+		downvote.classList.toggle("text-fg3", vote !== "DOWNVOTE");
 	};
 	render();
 
