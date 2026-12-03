@@ -9,6 +9,8 @@ import { adminSideBar } from "./components/layout/adminSideBar.ts";
 export const PAGE_SIZE = 15;
 export const controlClass =
 	"arca-select min-w-0 text-body-md";
+export const inputClass =
+	"min-h-10 w-full min-w-0 rounded-xs border border-border bg-bg3 px-3 py-2 text-sm text-fg1 placeholder:text-fg-placeholder transition-colors hover:border-white/16 focus-visible:border-fg3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg4 disabled:cursor-not-allowed disabled:opacity-50";
 export const buttonClass =
 	"inline-flex min-h-10 items-center justify-center rounded-xs border border-border bg-bg2 px-3.5 py-2 text-body-md font-medium text-fg2 transition-colors hover:bg-bg3 focus-visible:outline focus-visible:outline-fg4 disabled:opacity-40";
 export const dangerButtonClass =
@@ -323,8 +325,8 @@ export function field(
 	value = "",
 	options: { required?: boolean; type?: string; maxLength?: number } = {},
 ) {
-	return `<label class="flex flex-col gap-1 text-body-md">${escapeHtml(label)}
-		<input class="${controlClass}" name="${name}" type="${options.type ?? "text"}" value="${escapeHtml(value)}" ${options.required ? "required" : ""} ${options.maxLength ? `maxlength="${options.maxLength}"` : ""} /></label>`;
+	return `<label class="flex flex-col gap-1.5 text-xs font-medium text-fg3">${escapeHtml(label)}
+		<input class="${inputClass}" name="${name}" type="${options.type ?? "text"}" value="${escapeHtml(value)}" ${options.required ? "required" : ""} ${options.maxLength ? `maxlength="${options.maxLength}"` : ""} /></label>`;
 }
 
 export function fieldValue(form: FormData, name: string) {

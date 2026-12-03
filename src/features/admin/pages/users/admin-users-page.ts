@@ -16,6 +16,7 @@ import {
 	field,
 	fieldValue,
 	formatDate,
+	inputClass,
 	mountAdmin,
 	openDialog,
 	pageHeader,
@@ -45,10 +46,12 @@ export function AdminUsersPage() {
 				"Manage accounts, roles, department assignments, and banned emails.",
 				'<div data-actions class="flex flex-wrap items-center gap-2.5"></div>',
 			)}
-			<div class="flex flex-wrap items-center gap-3">
-				<div class="flex-1 min-w-48">${tableSearchBar({ placeholder: "Search users…" })}</div>
-				<select class="${controlClass}" aria-label="Role" data-filter="role"></select>
-				<select class="${controlClass}" aria-label="Department" data-filter="department"></select>
+			<div class="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+				<div class="w-full sm:min-w-52 sm:flex-1">${tableSearchBar({ placeholder: "Search users…" })}</div>
+				<div class="grid w-full grid-cols-2 gap-2.5 sm:contents">
+					<select class="${controlClass} w-full sm:w-auto" aria-label="Role" data-filter="role"></select>
+					<select class="${controlClass} w-full sm:w-auto" aria-label="Department" data-filter="department"></select>
+				</div>
 			</div>
 			${resultsMarkup("Users")}
 		</div>`,
@@ -139,8 +142,11 @@ export function AdminUsersPage() {
 			}
 		},
 	});
+	const addUserBtn = actionButton("Add user", () => editUser(root, load));
+	addUserBtn.className =
+		"inline-flex min-h-10 items-center justify-center rounded-xs bg-fg1 px-4 py-2 text-body-md font-medium text-bg1 transition-colors hover:bg-fg2";
 	root.querySelector("[data-actions]")!.append(
-		actionButton("Add user", () => editUser(root, load)),
+		addUserBtn,
 		actionButton("Banned emails", () => manageBannedEmails(root)),
 	);
 	void load();
@@ -165,9 +171,9 @@ function editUser(
 			user
 				? ""
 				: `${field("Email", "email", "", { type: "email", required: true })}
-			<label class="flex flex-col gap-1 text-body-md">Password
-				<input name="password" type="password" minlength="8" autocomplete="new-password" class="${controlClass}" required aria-describedby="admin-password-hint" />
-			</label><p id="admin-password-hint" class="text-body-md text-fg4">At least 8 characters, including uppercase and lowercase letters and a number.</p>
+			<label class="flex flex-col gap-1.5 text-xs font-medium text-fg3">Password
+				<input name="password" type="password" minlength="8" autocomplete="new-password" class="${inputClass}" required aria-describedby="admin-password-hint" />
+			</label><p id="admin-password-hint" class="text-xs text-fg4">At least 8 characters, including uppercase and lowercase letters and a number.</p>
 			<label class="flex items-center gap-2 text-body-md"><input name="admin" type="checkbox" /> Create as administrator</label>`
 		}
 		${field("Department", "department", user?.department ?? "")}
