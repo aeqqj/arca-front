@@ -1,5 +1,9 @@
 import { apiUrl } from "../../core/api/api.ts";
-import { getSessionUser, type SessionUser } from "../../core/auth/session.ts";
+import {
+	getSessionUser,
+	isSignedIn,
+	type SessionUser,
+} from "../../core/auth/session.ts";
 import { escapeHtml } from "../utils/escapeHtml.ts";
 import { openAuthPromptModal } from "./authPromptModal.ts";
 
@@ -34,7 +38,7 @@ function ensureProfileMenuListeners() {
 			"[data-profile-menu-trigger]",
 		);
 		if (trigger) {
-			if (!getSessionUser()) {
+			if (!isSignedIn()) {
 				openAuthPromptModal("access your profile and account");
 				return;
 			}

@@ -1,5 +1,5 @@
 import { api } from "../api/api.ts";
-import { getCurrentUser, getSessionUser } from "../auth/session.ts";
+import { getCurrentUser, getSessionUser, isSignedIn } from "../auth/session.ts";
 import { openAuthPromptModal } from "../../shared/components/authPromptModal.ts";
 import { showToast } from "../../shared/components/toast.ts";
 import { routeDecision, safeReturnPath } from "./access.ts";
@@ -68,7 +68,7 @@ document.addEventListener("click", (e) => {
 
 	e.preventDefault();
 	const targetPath = url.pathname.replace(/\/+$/, "") || "/";
-	if (!getSessionUser()) {
+	if (!isSignedIn()) {
 		if (targetPath === "/profile") {
 			openAuthPromptModal("view profiles");
 			return;

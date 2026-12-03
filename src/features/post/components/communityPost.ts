@@ -1,6 +1,6 @@
 import { api } from "../../../core/api/api.ts";
 import { VOTE } from "../../../core/api/endpoints.ts";
-import { getSessionUser } from "../../../core/auth/session.ts";
+import { isSignedIn } from "../../../core/auth/session.ts";
 import { openAuthPromptModal } from "../../../shared/components/authPromptModal.ts";
 import { buildInlinePostMedia } from "../../../shared/components/postMedia.ts";
 import { openSaveToVaultModal } from "../../../shared/components/saveToVaultModal.ts";
@@ -432,19 +432,30 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 	render();
 
 	const handleVote = async (type: VoteType) => {
-		if (!getSessionUser()) {
+		if (!isSignedIn()) {
 			openAuthPromptModal("vote on posts");
 			return;
 		}
 		if (busy) return;
+		const prevVote = vote;
+		const prevCounts = { ...counts };
+		const optimisticNext: VoteType | null = vote === type ? null : type;
+		counts = applyVoteChange(prevCounts, prevVote, optimisticNext);
+		vote = optimisticNext;
 		busy = true;
 		render();
+		springPop(type === "UPVOTE" ? upvote : downvote, {
+			scaleFrom: 0.9,
+			config: SPRING_PRESETS.stiff,
+		});
+		springPop(score, { scaleFrom: 0.92, config: SPRING_PRESETS.stiff });
+
 		try {
-			let next: VoteType | null = null;
-			if (vote === type) {
+			let confirmed: VoteType | null = null;
+			if (prevVote === type) {
 				await api.delete(VOTE.BY_POST(String(post.id)));
 			} else {
-				next = readVote(
+				confirmed = readVote(
 					await api.post<unknown>(VOTE.BASE, {
 						post_id: post.id,
 						vote_type: type,
@@ -452,15 +463,14 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 				);
 			}
 			if (!pill.isConnected) return;
-			counts = applyVoteChange(counts, vote, next);
-			vote = next;
-			springPop(type === "UPVOTE" ? upvote : downvote, {
-				scaleFrom: 0.9,
-				config: SPRING_PRESETS.stiff,
-			});
-			springPop(score, { scaleFrom: 0.92, config: SPRING_PRESETS.stiff });
+			if (confirmed !== optimisticNext) {
+				counts = applyVoteChange(prevCounts, prevVote, confirmed);
+				vote = confirmed;
+			}
 		} catch {
 			if (pill.isConnected) {
+				counts = prevCounts;
+				vote = prevVote;
 				showToast("Could not update vote. Try again.", "error");
 			}
 		} finally {
@@ -546,7 +556,7 @@ function createCardMenu(post: CommunityPost): HTMLElement {
 	saveBtn.textContent = "Save post";
 	saveBtn.addEventListener("click", () => {
 		closeCardMenus();
-		if (!getSessionUser()) {
+		if (!isSignedIn()) {
 			openAuthPromptModal("save posts to your vault");
 			return;
 		}

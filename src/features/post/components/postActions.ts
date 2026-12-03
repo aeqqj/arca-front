@@ -191,13 +191,27 @@ function addVoteControls(
 	for (const [button, type] of types) {
 		button.addEventListener("click", async () => {
 			if (button.disabled) return;
+			const prevVote = vote;
+			const prevCounts = { ...counts };
+			const optimisticNext: VoteType | null =
+				vote === type ? null : type;
+			counts = applyVoteChange(prevCounts, prevVote, optimisticNext);
+			vote = optimisticNext;
 			render(true);
+			springPop(button, {
+				scaleFrom: 0.9,
+				config: SPRING_PRESETS.stiff,
+			});
+			springPop(score, {
+				scaleFrom: 0.92,
+				config: SPRING_PRESETS.stiff,
+			});
 			try {
-				let next: VoteType | null = null;
-				if (vote === type) {
+				let confirmed: VoteType | null = null;
+				if (prevVote === type) {
 					await api.delete(VOTE.BY_POST(row));
 				} else {
-					next = readVote(
+					confirmed = readVote(
 						await api.post<unknown>(VOTE.BASE, {
 							post_id: post.id,
 							vote_type: type,
@@ -205,18 +219,14 @@ function addVoteControls(
 					);
 				}
 				if (!group.isConnected) return;
-				counts = applyVoteChange(counts, vote, next);
-				vote = next;
-				springPop(button, {
-					scaleFrom: 0.9,
-					config: SPRING_PRESETS.stiff,
-				});
-				springPop(score, {
-					scaleFrom: 0.92,
-					config: SPRING_PRESETS.stiff,
-				});
+				if (confirmed !== optimisticNext) {
+					counts = applyVoteChange(prevCounts, prevVote, confirmed);
+					vote = confirmed;
+				}
 			} catch {
 				if (!group.isConnected) return;
+				counts = prevCounts;
+				vote = prevVote;
 				ready = false;
 				error.textContent =
 					"Could not confirm your vote. Reload it before trying again.";
