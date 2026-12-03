@@ -43,9 +43,13 @@ export function header() {
 				</button>
 				<a
 					href="/"
-					class="inline-flex items-center text-xl font-bold tracking-tight text-fg1 transition-colors hover:text-fg2 sm:text-2xl"
+					aria-label="arca home"
+					class="inline-flex items-center text-2xl font-bold tracking-tight text-fg1 transition-colors hover:text-fg2"
 				>
-					arca
+					<span class="inline-flex items-baseline sm:hidden"
+						>a<span class="text-fg-link">.</span></span
+					>
+					<span class="hidden sm:inline">arca</span>
 				</a>
 			</div>
 			<form
