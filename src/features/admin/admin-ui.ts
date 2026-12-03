@@ -58,50 +58,8 @@ export function mountAdmin(title: string, content: string): HTMLElement {
 	);
 	const root = app.querySelector("main")!;
 	initIcons(app);
-	bindAdminDrawer(app);
 	void refreshPendingBadge(app);
 	return root;
-}
-
-function bindAdminDrawer(scope: ParentNode) {
-	const trigger = scope.querySelector<HTMLButtonElement>(
-		"[data-admin-nav-trigger]",
-	);
-	const drawerRoot = scope.querySelector<HTMLElement>(
-		"[data-admin-drawer-root]",
-	);
-	if (!trigger || !drawerRoot) return;
-	const backdrop = scope.querySelector<HTMLElement>(
-		"[data-admin-drawer-backdrop]",
-	);
-	const closeBtn = scope.querySelector<HTMLButtonElement>(
-		"[data-admin-drawer-close]",
-	);
-	const setOpen = (open: boolean) => {
-		drawerRoot.hidden = !open;
-		trigger.setAttribute("aria-expanded", String(open));
-	};
-	trigger.addEventListener("click", () =>
-		setOpen(Boolean(drawerRoot.hidden)),
-	);
-	backdrop?.addEventListener("click", () => setOpen(false));
-	closeBtn?.addEventListener("click", () => setOpen(false));
-	drawerRoot
-		.querySelectorAll("[data-admin-drawer-link]")
-		.forEach((link) =>
-			link.addEventListener("click", () => setOpen(false)),
-		);
-	const onKeyDown = (event: KeyboardEvent) => {
-		if (!drawerRoot.isConnected) {
-			document.removeEventListener("keydown", onKeyDown);
-			return;
-		}
-		if (event.key === "Escape" && !drawerRoot.hidden) {
-			setOpen(false);
-			trigger.focus();
-		}
-	};
-	document.addEventListener("keydown", onKeyDown);
 }
 
 export async function refreshPendingBadge(

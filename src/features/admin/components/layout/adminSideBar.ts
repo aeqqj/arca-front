@@ -88,50 +88,9 @@ export function adminSideBar() {
 				${renderNavLinks(false)}
 			</nav>
 		</aside>
-		<div data-admin-drawer-root hidden>
-			<div data-admin-drawer-backdrop class="arca-drawer-backdrop"></div>
-			<aside
-				role="dialog"
-				aria-modal="true"
-				aria-label="Admin navigation"
-				class="arca-drawer-panel"
-			>
-				<div
-					class="flex h-14 shrink-0 items-center justify-between border-b border-border px-4"
-				>
-					<span class="text-sm font-semibold tracking-tight text-fg1"
-						>Admin</span
-					>
-					<button
-						type="button"
-						data-admin-drawer-close
-						aria-label="Close admin menu"
-						class="grid size-8 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1"
-					>
-						<i data-lucide="x" class="size-4" aria-hidden="true"></i>
-					</button>
-				</div>
-				<nav
-					aria-label="Admin mobile"
-					class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4"
-				>
-					${renderNavLinks(true)}
-				</nav>
-				<div class="border-t border-border p-3">
-					<a
-						href="/"
-						data-admin-drawer-link
-						class="flex min-h-10 items-center gap-2.5 rounded-xs border border-border bg-bg2 px-3 text-sm font-medium text-fg2 transition-colors hover:bg-bg3 hover:text-fg1"
-					>
-						<i data-lucide="arrow-left" class="size-4" aria-hidden="true"></i>
-						<span>Back to feed</span>
-					</a>
-				</div>
-			</aside>
-		</div>
 		<nav
 			aria-label="Admin mobile navigation"
-			class="fixed inset-x-3 z-40 grid auto-cols-fr grid-flow-col gap-1 rounded-xs border border-white/12 bg-bg2/92 p-1 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md sm:hidden"
+			class="fixed inset-x-3 z-40 mx-auto grid max-w-lg auto-cols-fr grid-flow-col gap-1 rounded-xs border border-white/12 bg-bg2/92 p-1 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md lg:hidden"
 			style="bottom: max(0.75rem, env(safe-area-inset-bottom));"
 		>
 			${bottomTabs}
