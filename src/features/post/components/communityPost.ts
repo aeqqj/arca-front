@@ -7,6 +7,7 @@ import { openSaveToVaultModal } from "../../../shared/components/saveToVaultModa
 import { showToast } from "../../../shared/components/toast.ts";
 import { SPRING_PRESETS, springPop } from "../../../shared/utils/spring.ts";
 import { courseBadgeClass } from "../../../shared/utils/courseColors.ts";
+import { attachAuthorAvatar } from "../../../shared/utils/userMedia.ts";
 import {
 	htmlToText,
 	htmlToTextSnippet,
@@ -230,14 +231,14 @@ export function createPostCard(
 
 	const avatar = document.createElement(post.userId ? "a" : "span");
 	avatar.className =
-		"mt-0.5 grid size-12 shrink-0 place-items-center rounded-xs border border-border bg-bg4 text-sm font-semibold text-fg1";
+		"mt-0.5 grid size-12 shrink-0 place-items-center overflow-hidden rounded-xs border border-border bg-bg4 text-sm font-semibold text-fg1";
 	if (avatar instanceof HTMLAnchorElement && post.userId) {
 		avatar.href = `/profile?id=${encodeURIComponent(String(post.userId))}`;
 		avatar.setAttribute("aria-label", `${names.join(" ") || "Author"} profile`);
 	} else {
 		avatar.setAttribute("aria-hidden", "true");
 	}
-	avatar.textContent = initials;
+	attachAuthorAvatar(avatar, post.userId, initials);
 
 	const headMain = document.createElement("div");
 	headMain.className = "flex min-w-0 flex-1 flex-col gap-1";

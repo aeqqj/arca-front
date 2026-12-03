@@ -1,7 +1,8 @@
 import { ApiError, api, apiUrl } from "../../core/api/api.ts";
 import { FILE, POST, USER } from "../../core/api/endpoints.ts";
 import { normalizePost, normalizePosts } from "../../core/api/normalizers.ts";
-import type { SessionUser } from "../../core/auth/session.ts";
+import { getSessionUser, type SessionUser } from "../../core/auth/session.ts";
+import { resolveUserMediaUrl } from "../../shared/utils/userMedia.ts";
 import { header } from "../../shared/components/header.ts";
 import {
 	pageWatermark,
@@ -524,11 +525,26 @@ function createAuthorMiniProfile(
 	const bannerWrap = document.createElement("div");
 	bannerWrap.className = "relative";
 
+	const sessionUser = getSessionUser();
+	const effectiveCover =
+		sessionUser && sessionUser.id === userId
+			? sessionUser.cover_picture
+			: author?.cover_picture;
+	const effectiveAvatar =
+		sessionUser && sessionUser.id === userId
+			? sessionUser.profile_picture
+			: author?.profile_picture;
+
 	const cover = document.createElement("div");
 	cover.className = "h-32 w-full bg-gradient-to-br from-bg3 via-bg4 to-bg3";
-	if (author?.cover_picture) {
+	const coverSrc = resolveUserMediaUrl(
+		userId,
+		"cover-picture",
+		effectiveCover ?? null,
+	);
+	if (coverSrc) {
 		const coverImg = document.createElement("img");
-		coverImg.src = apiUrl(`/api/v1/user/${userId}/cover-picture`);
+		coverImg.src = coverSrc;
 		coverImg.alt = "";
 		coverImg.className = "h-full w-full object-cover";
 		coverImg.addEventListener("error", () => coverImg.remove(), {
@@ -551,9 +567,14 @@ function createAuthorMiniProfile(
 			.join("")
 			.toUpperCase() || "?";
 	avatar.textContent = initials;
-	if (author?.profile_picture) {
+	const avatarSrc = resolveUserMediaUrl(
+		userId,
+		"profile-picture",
+		effectiveAvatar ?? null,
+	);
+	if (avatarSrc) {
 		const avatarImg = document.createElement("img");
-		avatarImg.src = apiUrl(`/api/v1/user/${userId}/profile-picture`);
+		avatarImg.src = avatarSrc;
 		avatarImg.alt = "";
 		avatarImg.className = "size-full object-cover";
 		avatarImg.addEventListener(
