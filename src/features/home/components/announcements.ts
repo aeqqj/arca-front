@@ -1,7 +1,8 @@
 import {
 	getAnnouncements,
+	renderAnnouncementItems,
+	renderSidebarStatus,
 	showSampleLabel,
-	type Announcement,
 } from "../sidebar-data.ts";
 
 export function announcements() {
@@ -38,60 +39,9 @@ export async function loadAnnouncements(root: ParentNode = document) {
 	try {
 		const { items, sample } = await getAnnouncements();
 		showSampleLabel(container, sample);
-		renderAnnouncements(container, items);
+		renderAnnouncementItems(container, items, sample);
 	} catch {
 		showSampleLabel(container, false);
-		renderMessage(container, "Announcements couldn’t load.");
-	}
-}
-
-function renderAnnouncements(container: HTMLElement, items: Announcement[]) {
-	if (items.length === 0) {
-		renderMessage(container, "No announcements right now.");
-		return;
-	}
-
-	container.replaceChildren(
-		...items.map((item) => {
-			const wrapper = document.createElement("div");
-			wrapper.className = "flex flex-col gap-1";
-
-			const title = document.createElement(
-				item.url && isHttpUrl(item.url) ? "a" : "p",
-			);
-			title.className = "link";
-			title.textContent = item.title;
-			if (title instanceof HTMLAnchorElement && item.url) {
-				title.href = item.url;
-				title.target = "_blank";
-				title.rel = "noreferrer";
-			}
-			wrapper.append(title);
-
-			if (item.body) {
-				const body = document.createElement("p");
-				body.className = "text-fg5 whitespace-pre-wrap";
-				body.textContent = item.body;
-				wrapper.append(body);
-			}
-			return wrapper;
-		}),
-	);
-}
-
-function renderMessage(container: HTMLElement, message: string) {
-	const status = document.createElement("p");
-	status.className = "text-fg4";
-	status.setAttribute("role", "status");
-	status.textContent = message;
-	container.replaceChildren(status);
-}
-
-function isHttpUrl(value: string): boolean {
-	try {
-		const url = new URL(value);
-		return url.protocol === "http:" || url.protocol === "https:";
-	} catch {
-		return false;
+		renderSidebarStatus(container, "Announcements couldn’t load.");
 	}
 }

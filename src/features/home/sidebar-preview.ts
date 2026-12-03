@@ -2,10 +2,12 @@ import type { CommunityPost } from "../post/components/communityPost.ts";
 
 export const sampleAnnouncements = [
 	{
+		id: 1,
 		title: "Programming lab moved to Room 204",
 		body: "Bring your laptop and the starter files for the arrays exercise.",
 	},
 	{
+		id: 2,
 		title: "Peer review sign-ups are open",
 		body: "Bring one draft or project you’d like feedback on to the next session.",
 	},
