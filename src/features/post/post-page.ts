@@ -518,7 +518,8 @@ function createAuthorMiniProfile(
 	userId: number,
 ): HTMLElement {
 	const card = document.createElement("section");
-	card.className = "overflow-hidden rounded-xs border border-border bg-bg2";
+	card.className =
+		"hidden overflow-hidden rounded-xs border border-border bg-bg2 md:block";
 
 	const bannerWrap = document.createElement("div");
 	bannerWrap.className = "relative";
