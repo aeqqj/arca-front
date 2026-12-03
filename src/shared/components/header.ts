@@ -5,9 +5,30 @@ import { profileMenu } from "./profileMenu.ts";
 export function header() {
 	ensureCommandPalette();
 	const user = getSessionUser();
+	const path = window.location.pathname.replace(/\/+$/, "") || "/";
+	const admin = isAdmin(user);
+
+	const mobileTab = (
+		href: string,
+		icon: string,
+		label: string,
+		active: boolean,
+	) => /* HTML */ `
+		<a
+			href="${href}"
+			${active ? 'aria-current="page"' : ""}
+			class="flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 px-1 py-1.5 text-[11px] font-medium transition-colors ${active
+				? "border-fg1 text-fg1"
+				: "border-transparent text-fg4 hover:text-fg2"}"
+		>
+			<i data-lucide="${icon}" class="size-4.5" aria-hidden="true"></i>
+			<span>${label}</span>
+		</a>
+	`;
+
 	return /* HTML */ `
 		<header
-			class="grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-b border-border bg-bg1 px-4 py-2.5 text-fg1 sm:min-h-16 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-6 sm:px-6"
+			class="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 border-b border-border bg-bg1 px-3 py-2.5 text-fg1 sm:min-h-16 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-6 sm:px-6"
 		>
 			<div class="flex items-center gap-2">
 				<button
@@ -31,7 +52,7 @@ export function header() {
 				action="/search"
 				role="search"
 				data-post-search
-				class="col-span-2 row-start-2 flex h-10 w-full min-w-0 max-w-2xl items-center justify-self-center gap-2.5 rounded-xs border border-border bg-bg2/90 px-3 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] transition-colors focus-within:border-white/25 focus-within:bg-bg3 sm:col-span-1 sm:col-start-2 sm:row-start-1"
+				class="flex h-9 w-full min-w-0 max-w-2xl items-center justify-self-center gap-2 rounded-xs border border-border bg-bg2/90 px-2.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] transition-colors focus-within:border-white/25 focus-within:bg-bg3 sm:h-10 sm:gap-2.5 sm:px-3"
 			>
 				<button
 					type="submit"
@@ -60,9 +81,9 @@ export function header() {
 				>
 			</form>
 			<div
-				class="col-start-2 row-start-1 flex items-center gap-1 text-fg3 sm:col-start-3 sm:gap-2"
+				class="hidden items-center gap-1 text-fg3 sm:flex sm:gap-2"
 			>
-				${isAdmin(user)
+				${admin
 					? `<a
 					href="/admin"
 					aria-label="Open admin"
@@ -105,5 +126,15 @@ export function header() {
 				${profileMenu()}
 			</div>
 		</header>
+		<nav
+			aria-label="Mobile navigation"
+			class="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t border-border bg-bg1/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm sm:hidden"
+		>
+			${mobileTab("/", "layout-grid", "Feed", path === "/" || path === "/search")}
+			${mobileTab("/create-post", "circle-plus", "Create", path === "/create-post")}
+			${mobileTab("/saved", "bookmark", "Saved", path === "/saved" || path === "/vault")}
+			${admin ? mobileTab("/admin", "shield", "Admin", path.startsWith("/admin")) : ""}
+			${mobileTab("/profile", "circle-user-round", "Profile", path === "/profile")}
+		</nav>
 	`;
 }

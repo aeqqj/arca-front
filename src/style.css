@@ -75,7 +75,12 @@
 @layer components {
 	.toast-stack {
 		@apply pointer-events-none fixed inset-x-4 z-50 flex flex-col items-end gap-2 sm:inset-x-6;
-		bottom: max(1rem, env(safe-area-inset-bottom));
+		bottom: calc(4.25rem + env(safe-area-inset-bottom));
+	}
+	@media (min-width: 40rem) {
+		.toast-stack {
+			bottom: max(1rem, env(safe-area-inset-bottom));
+		}
 	}
 	.toast {
 		@apply pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xs border border-border bg-bg3 py-2 pr-2 pl-3 text-fg1 shadow-lg shadow-black/30;
@@ -96,7 +101,7 @@
 		@apply flex min-h-0 flex-1 flex-col lg:flex-row;
 	}
 	.community-scroll {
-		@apply relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-5 sm:px-6 lg:px-8;
+		@apply relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-20 sm:px-6 sm:py-5 lg:px-8;
 		background-color: var(--color-bg1);
 		background-image: radial-gradient(
 			ellipse 55% 48% at 100% 100%,
