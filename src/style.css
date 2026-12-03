@@ -437,12 +437,20 @@
 		@apply hidden shrink-0 bg-bg1 lg:block lg:w-72 lg:overflow-y-auto lg:border-r lg:border-border lg:px-5 lg:py-6 xl:w-76 2xl:w-80;
 	}
 	.arca-drawer-backdrop {
-		@apply fixed inset-0 z-50 bg-black/75 backdrop-blur-xs lg:hidden;
+		@apply fixed inset-0 z-50 bg-black/70 backdrop-blur-xs lg:hidden;
 		animation: arca-backdrop-focus 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 	}
 	.arca-drawer-panel {
-		@apply fixed inset-4 z-50 m-auto flex h-fit max-h-[78dvh] w-[min(22rem,calc(100%-2rem))] flex-col overflow-hidden rounded-xs border border-white/12 bg-bg2 text-fg1 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] lg:hidden;
-		animation: arca-focus-modal 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+		@apply fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(82vw,20rem)] flex-col border-r border-white/12 bg-bg1 text-fg1 shadow-2xl shadow-black/80 lg:hidden;
+		animation: arca-drawer-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	}
+	@keyframes arca-drawer-in {
+		from {
+			transform: translateX(-100%);
+		}
+		to {
+			transform: translateX(0);
+		}
 	}
 	.course-rail [data-course-status]:empty {
 		display: none;

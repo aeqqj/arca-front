@@ -1,5 +1,6 @@
 import { api } from "../../../../core/api/api.ts";
 import { normalizePosts } from "../../../../core/api/normalizers.ts";
+import { initIcons } from "../../../../shared/icons.ts";
 import { showToast } from "../../../../shared/components/toast.ts";
 import {
 	DEPARTMENTS,
@@ -42,7 +43,11 @@ import {
 } from "../../components/tables/postsTable.ts";
 
 const filterMarkup = `<select class="${controlClass} w-full sm:w-auto" name="department_id" aria-label="Department" disabled></select>
-	<select class="${controlClass} w-full sm:w-auto" name="subject_id" aria-label="Course" disabled></select>`;
+	<input type="hidden" name="subject_id" value="" />
+	<button type="button" data-course-picker-btn disabled class="inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-xs border border-border bg-bg3 px-3 py-2 text-left text-body-md text-fg1 transition-colors hover:border-white/16 hover:bg-bg4 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:max-w-56">
+		<span data-course-picker-label class="truncate">All courses</span>
+		<i data-lucide="chevron-down" class="size-3.5 shrink-0 text-fg4" aria-hidden="true"></i>
+	</button>`;
 
 export function renderPostsScreen(pending: boolean) {
 	const title = pending ? "Pending Posts" : "Posts";
@@ -309,7 +314,7 @@ export function renderPostsScreen(pending: boolean) {
 		document.addEventListener("keydown", onKeyDown);
 	}
 
-	void loadPostOptions(form, filterStatus);
+	void loadPostOptions(form, filterStatus, root, applyFilters);
 	void load();
 }
 
@@ -342,15 +347,126 @@ function filterPending(posts: AdminPost[], filters: Record<string, string>) {
 		});
 }
 
-async function loadPostOptions(form: HTMLFormElement, status: HTMLElement) {
+function openAdminCourseFilterModal(
+	root: HTMLElement,
+	subjects: { value: string; label: string }[],
+	currentValue: string,
+	onPick: (value: string, label: string) => void,
+) {
+	document.getElementById("admin-course-filter-dialog")?.remove();
+	const dialog = document.createElement("dialog");
+	dialog.id = "admin-course-filter-dialog";
+	dialog.setAttribute("aria-labelledby", "admin-course-filter-heading");
+	dialog.className =
+		"arca-modal max-h-[82dvh] w-[min(32rem,calc(100%-2rem))] p-0";
+	renderMarkup(
+		dialog,
+		`<div class="flex max-h-[82dvh] flex-col">
+			<header class="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+				<h2 id="admin-course-filter-heading" class="text-base font-semibold tracking-tight text-fg1">Filter by course</h2>
+				<button type="button" data-close-course-filter aria-label="Close" class="grid size-8 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1">
+					<i data-lucide="x" class="size-4" aria-hidden="true"></i>
+				</button>
+			</header>
+			<div class="border-b border-border px-5 py-3">
+				<div class="flex items-center gap-2 rounded-xs border border-border bg-bg3 px-3 py-2 focus-within:border-white/25">
+					<i data-lucide="search" class="size-4 shrink-0 text-fg4" aria-hidden="true"></i>
+					<input type="search" data-course-modal-search placeholder="Search courses…" aria-label="Search courses" class="min-w-0 flex-1 bg-transparent text-sm text-fg1 placeholder:text-fg-placeholder focus-visible:outline-none" />
+				</div>
+			</div>
+			<div data-course-modal-list class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3"></div>
+		</div>`,
+	);
+
+	const close = () => {
+		if (dialog.open) dialog.close();
+		dialog.remove();
+	};
+	const list = dialog.querySelector<HTMLElement>("[data-course-modal-list]")!;
+	const searchInput = dialog.querySelector<HTMLInputElement>(
+		"[data-course-modal-search]",
+	)!;
+
+	const renderList = (query = "") => {
+		const q = query.trim().toLowerCase();
+		const all = [{ value: "", label: "All courses" }, ...subjects].filter(
+			(opt) => !q || opt.label.toLowerCase().includes(q),
+		);
+		list.replaceChildren();
+		if (!all.length) {
+			const empty = document.createElement("p");
+			empty.className = "py-6 text-center text-xs text-fg4";
+			empty.textContent = "No matching courses.";
+			list.append(empty);
+			return;
+		}
+		for (const opt of all) {
+			const active = opt.value === currentValue;
+			const btn = document.createElement("button");
+			btn.type = "button";
+			btn.className = `flex w-full items-center justify-between gap-2 rounded-xs px-3 py-2 text-left text-sm transition-colors ${
+				active
+					? "bg-bg4 font-medium text-fg1"
+					: "text-fg3 hover:bg-bg3 hover:text-fg1"
+			}`;
+			const labelSpan = document.createElement("span");
+			labelSpan.className = "min-w-0 truncate";
+			labelSpan.textContent = opt.label;
+			btn.append(labelSpan);
+			if (active) {
+				const check = document.createElement("i");
+				check.dataset.lucide = "check";
+				check.className = "size-4 shrink-0 text-fg1";
+				check.setAttribute("aria-hidden", "true");
+				btn.append(check);
+			}
+			btn.addEventListener("click", () => {
+				onPick(opt.value, opt.label);
+				close();
+			});
+			list.append(btn);
+		}
+		initIcons(list);
+	};
+
+	searchInput.addEventListener("input", () => renderList(searchInput.value));
+	dialog
+		.querySelector("[data-close-course-filter]")
+		?.addEventListener("click", close);
+	dialog.addEventListener("cancel", (event) => {
+		event.preventDefault();
+		close();
+	});
+	dialog.addEventListener("click", (event) => {
+		if (event.target === dialog) close();
+	});
+
+	root.append(dialog);
+	initIcons(dialog);
+	renderList();
+	dialog.showModal();
+	searchInput.focus();
+}
+
+async function loadPostOptions(
+	form: HTMLFormElement,
+	status: HTMLElement,
+	root: HTMLElement,
+	onChanged: () => void,
+) {
 	const departments = form.querySelector<HTMLSelectElement>(
 		'select[name="department_id"]',
 	)!;
-	const subjects = form.querySelector<HTMLSelectElement>(
-		'select[name="subject_id"]',
+	const subjectInput = form.querySelector<HTMLInputElement>(
+		'input[name="subject_id"]',
+	)!;
+	const courseBtn = form.querySelector<HTMLButtonElement>(
+		"[data-course-picker-btn]",
+	)!;
+	const courseLabel = form.querySelector<HTMLElement>(
+		"[data-course-picker-label]",
 	)!;
 	setOptions(departments, "All departments", []);
-	setOptions(subjects, "All courses", []);
 	showMessage(status, "Loading filters…");
 	try {
 		const [departmentData, subjectData] = await Promise.all([
@@ -368,24 +484,32 @@ async function loadPostOptions(form: HTMLFormElement, status: HTMLElement) {
 					label: school_name ? `${name} · ${school_name}` : name,
 				})),
 		);
-		setOptions(
-			subjects,
-			"All courses",
-			requireList<Subject>(subjectData)
-				.sort((a, b) => a.name.localeCompare(b.name))
-				.map(({ id, code, name }) => ({
-					value: String(id),
-					label: `${code} · ${name}`,
-				})),
-		);
+		const subjectOptions = requireList<Subject>(subjectData)
+			.sort((a, b) => a.name.localeCompare(b.name))
+			.map(({ id, code, name }) => ({
+				value: String(id),
+				label: `${code} · ${name}`,
+			}));
+		courseBtn.disabled = false;
+		courseBtn.onclick = () => {
+			openAdminCourseFilterModal(
+				root,
+				subjectOptions,
+				subjectInput.value,
+				(value, label) => {
+					subjectInput.value = value;
+					courseLabel.textContent = label;
+					onChanged();
+				},
+			);
+		};
 		departments.disabled = false;
-		subjects.disabled = false;
 		showMessage(status, "");
 	} catch (error) {
 		showMessage(
 			status,
 			`Could not load department and course filters: ${errorMessage(error)}`,
-			() => void loadPostOptions(form, status),
+			() => void loadPostOptions(form, status, root, onChanged),
 		);
 	}
 }
