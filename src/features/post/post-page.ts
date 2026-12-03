@@ -695,14 +695,26 @@ function addRevisionStatus(card: HTMLElement, post: CommunityPost) {
 function addResources(detail: HTMLElement, post: CommunityPost) {
 	const embeds: HTMLElement[] = [];
 	const links: HTMLElement[] = [];
+	let youtubeLinkEl: HTMLAnchorElement | undefined;
 	for (const item of post.links ?? []) {
 		const url = parseHttpUrl(item.url);
 		if (!url) continue;
 		const youtubeId = extractYoutubeId(url.href);
 		if (youtubeId) {
 			embeds.push(
-				createYoutubeEmbedCard(youtubeId, item.label, url.href),
+				createYoutubeEmbedCard(youtubeId, item.label, url.href, false),
 			);
+			if (!youtubeLinkEl) {
+				const ytLink = document.createElement("a");
+				ytLink.href = url.href;
+				ytLink.target = "_blank";
+				ytLink.rel = "noopener noreferrer";
+				ytLink.className =
+					"ml-auto min-w-0 truncate text-right text-xs font-normal text-fg-link hover:underline";
+				ytLink.textContent = item.label?.trim() || url.href;
+				ytLink.title = url.href;
+				youtubeLinkEl = ytLink;
+			}
 		} else {
 			links.push(createLinkCard(url, item.label));
 		}
@@ -725,7 +737,10 @@ function addResources(detail: HTMLElement, post: CommunityPost) {
 			),
 		);
 	}
-	if (embeds.length) detail.append(resourceSection("Media", "play", embeds));
+	if (embeds.length)
+		detail.append(
+			resourceSection("Media", "play", embeds, false, youtubeLinkEl),
+		);
 	if (links.length) detail.append(resourceSection("Links", "link2", links));
 
 	if (!files.length) return;
@@ -792,24 +807,29 @@ function resourceSection(
 	iconName: string,
 	items: HTMLElement[],
 	twoColumnGrid = false,
+	headerRight?: HTMLElement,
 ) {
 	const section = document.createElement("section");
 	section.className =
-		"flex flex-col gap-4 rounded-xs border border-border bg-bg2 p-6 text-sm sm:p-7";
+		"flex flex-col gap-4 rounded-xs border border-border bg-bg2 p-4 text-sm sm:p-7";
+	const headerRow = document.createElement("div");
+	headerRow.className = "flex items-center justify-between gap-3";
 	const heading = document.createElement("h2");
 	heading.className =
-		"flex items-center gap-2.5 text-lg font-semibold text-fg1";
+		"flex shrink-0 items-center gap-2.5 text-lg font-semibold text-fg1";
 	const icon = document.createElement("i");
 	icon.dataset.lucide = iconName;
 	icon.className = "size-5 text-fg4";
 	icon.setAttribute("aria-hidden", "true");
 	heading.append(icon, label);
+	headerRow.append(heading);
+	if (headerRight) headerRow.append(headerRight);
 
 	const container = document.createElement("div");
 	container.className = twoColumnGrid
 		? "grid grid-cols-1 gap-3.5 sm:grid-cols-2"
 		: "flex flex-col gap-3.5";
 	container.append(...items);
-	section.append(heading, container);
+	section.append(headerRow, container);
 	return section;
 }

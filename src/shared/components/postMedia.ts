@@ -488,7 +488,7 @@ export function buildInlinePostMedia(
 		const youtubeId = extractYoutubeId(url.href);
 		if (youtubeId) {
 			embeds.push(
-				createYoutubeEmbedCard(youtubeId, item.label, url.href),
+				createYoutubeEmbedCard(youtubeId, item.label, url.href, false),
 			);
 		} else {
 			cards.push(createLinkCard(url, item.label));
