@@ -139,14 +139,18 @@ export function profile(own = false) {
 						data-profile-name
 						class="text-2xl font-semibold tracking-tight text-fg1 [overflow-wrap:anywhere]"
 					></h1>
-					<p
-						data-profile-meta
-						class="text-body-md text-fg4 empty:hidden [overflow-wrap:anywhere]"
-					></p>
-					<p
-						data-profile-email
-						class="text-xs text-fg5 empty:hidden [overflow-wrap:anywhere]"
-					></p>
+					<div
+						class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
+					>
+						<p
+							data-profile-meta
+							class="min-w-0 text-body-md text-fg4 empty:hidden [overflow-wrap:anywhere]"
+						></p>
+						<p
+							data-profile-email
+							class="ml-auto text-right text-xs text-fg5 empty:hidden [overflow-wrap:anywhere]"
+						></p>
+					</div>
 				</div>
 				<p
 					data-profile-bio
