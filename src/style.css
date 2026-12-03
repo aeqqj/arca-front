@@ -510,7 +510,7 @@
 		@apply flex-1 p-5;
 	}
 	.dashboard-panel-body--activity {
-		@apply p-0;
+		@apply overflow-x-auto p-0;
 	}
 	.dashboard-table {
 		@apply w-full border-collapse text-left;
@@ -541,7 +541,7 @@
 		@apply border-good/30 bg-good/5 text-good hover:border-good/50 hover:bg-good/15;
 	}
 	.admin-page-content {
-		@apply relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-5 sm:px-6 lg:px-8;
+		@apply relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 pt-5 pb-24 sm:px-6 sm:py-5 lg:px-8;
 		background-color: var(--color-bg1);
 		background-image: radial-gradient(
 			ellipse 55% 48% at 100% 100%,
