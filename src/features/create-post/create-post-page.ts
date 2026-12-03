@@ -291,13 +291,19 @@ function renderCourseSummary() {
 	const canAnnounce = isAnnouncement && isAdmin(getSessionUser());
 	if (!selectedSubject || selectedDepartmentId === null) {
 		if (canAnnounce) {
-			if (button) button.textContent = "Announcement";
+			if (button) {
+				button.textContent = "Announcement";
+				button.title = "Announcement";
+			}
 			summary.textContent = selectedSubject
 				? "Announcement · Choose a department for this course."
 				: "Announcement · Optionally pick a course as well.";
 			return;
 		}
-		if (button) button.textContent = "Pick a course";
+		if (button) {
+			button.textContent = "Pick a course";
+			button.removeAttribute("title");
+		}
 		summary.textContent = selectedSubject
 			? "Choose a department for this course."
 			: "A course is required before posting.";
@@ -308,9 +314,11 @@ function renderCourseSummary() {
 		? `${selectedSubject.code} · ${selectedSubject.name}`
 		: selectedSubject.name;
 	if (button) {
-		button.textContent = canAnnounce
+		const buttonLabel = canAnnounce
 			? `Announcement · ${courseLabel}`
 			: courseLabel;
+		button.textContent = buttonLabel;
+		button.title = buttonLabel;
 	}
 	const department = selectedSubject.departments?.find(
 		(item) => item.id === selectedDepartmentId,
@@ -1406,7 +1414,7 @@ export function CreatePostPage() {
 								<div
 									class="flex flex-wrap gap-4 justify-between items-start"
 								>
-									<div>
+									<div class="min-w-0">
 										<div class="flex items-center gap-2.5">
 											<h1 class="text-fg1 font-medium">
 												Create Post
@@ -1424,11 +1432,11 @@ export function CreatePostPage() {
 											A course is required before posting.
 										</p>
 									</div>
-									<div class="flex items-center gap-2">
+									<div class="flex min-w-0 max-w-full items-center gap-2">
 										<div
 											role="tablist"
 											aria-label="Editor mode"
-											class="inline-flex rounded-xs border border-border bg-bg2 p-0.5 text-xs"
+											class="inline-flex shrink-0 rounded-xs border border-border bg-bg2 p-0.5 text-xs"
 										>
 											<button
 												type="button"
@@ -1452,7 +1460,7 @@ export function CreatePostPage() {
 										<button
 											type="button"
 											id="course-picker"
-											class="w-fit h-fit rounded-xs px-3 py-2 text-fg2 text-sm font-medium border border-border bg-bg2 hover:border-white/16 hover:bg-bg3 hover:text-fg1 transition-colors"
+											class="h-fit min-w-0 max-w-52 truncate rounded-xs px-3 py-2 text-fg2 text-sm font-medium border border-border bg-bg2 hover:border-white/16 hover:bg-bg3 hover:text-fg1 transition-colors sm:max-w-64"
 										>
 											Pick a course
 										</button>
@@ -1813,6 +1821,14 @@ export function CreatePostPage() {
 		);
 		if (!btn) return;
 		const subjectId = Number(btn.dataset.pickSubject);
+		if (selectedSubject?.id === subjectId) {
+			selectedSubject = null;
+			selectedDepartmentId = null;
+			renderSubjectOptions(courseSearch?.value ?? "");
+			updateCourseDialog();
+			setStatus("");
+			return;
+		}
 		selectedSubject =
 			subjects.find((subject) => subject.id === subjectId) ?? null;
 		const departments = selectedSubject?.departments ?? [];
