@@ -24,29 +24,43 @@ export function VaultPage() {
 			${header()}
 			<div class="community-shell">
 				<aside class="course-rail" aria-label="Saved collections">
-					<div class="hidden lg:block">
-						<h2 class="sr-only">Collections</h2>
-						<nav
-							aria-label="Filter saved posts by label"
-							class="flex flex-col gap-1"
-							data-vault-filters
-						></nav>
-					</div>
-					<div class="flex items-center gap-3 lg:hidden">
-						<label
-							for="vault-filter-select"
-							class="shrink-0 text-sm text-fg3"
-							>Collection</label
-						>
-						<select
-							id="vault-filter-select"
-							class="arca-select min-w-0 flex-1"
-							disabled
-						>
-							<option value="${ALL_FILTER}">All saved</option>
-						</select>
-					</div>
+					<h2 class="sr-only">Collections</h2>
+					<nav
+						aria-label="Filter saved posts by label"
+						class="flex flex-col gap-1"
+						data-vault-filters
+					></nav>
 				</aside>
+				<div data-vault-drawer-root hidden>
+					<div data-vault-drawer-backdrop class="arca-drawer-backdrop"></div>
+					<aside
+						role="dialog"
+						aria-modal="true"
+						aria-label="Saved collections"
+						class="arca-drawer-panel"
+					>
+						<div
+							class="flex h-14 shrink-0 items-center justify-between border-b border-border px-4"
+						>
+							<span class="text-sm font-semibold tracking-tight text-fg1"
+								>Collections</span
+							>
+							<button
+								type="button"
+								data-vault-drawer-close
+								aria-label="Close collections menu"
+								class="grid size-8 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1"
+							>
+								<i data-lucide="x" class="size-4" aria-hidden="true"></i>
+							</button>
+						</div>
+						<nav
+							aria-label="Filter saved posts by label mobile"
+							class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4"
+							data-vault-filters-mobile
+						></nav>
+					</aside>
+				</div>
 				<div class="community-scroll text-fg1">
 					<div class="feed-layout gap-x-6 gap-y-4">
 						<div
@@ -83,20 +97,53 @@ export function VaultPage() {
 	void loadTrending(app);
 
 	const filterNav = app.querySelector<HTMLElement>("[data-vault-filters]")!;
-	const filterSelect = app.querySelector<HTMLSelectElement>(
-		"#vault-filter-select",
-	)!;
+	const mobileFilterNav = app.querySelector<HTMLElement>(
+		"[data-vault-filters-mobile]",
+	);
+	const drawerTrigger = app.querySelector<HTMLButtonElement>(
+		"[data-mobile-nav-trigger]",
+	);
+	const drawerRoot = app.querySelector<HTMLElement>(
+		"[data-vault-drawer-root]",
+	);
+	const drawerBackdrop = app.querySelector<HTMLElement>(
+		"[data-vault-drawer-backdrop]",
+	);
+	const drawerClose = app.querySelector<HTMLButtonElement>(
+		"[data-vault-drawer-close]",
+	);
 	const summary = app.querySelector<HTMLElement>("[data-vault-summary]")!;
 	const listHost = app.querySelector<HTMLElement>("[data-vault-list]")!;
 
+	const setDrawerOpen = (open: boolean) => {
+		if (!drawerRoot) return;
+		drawerRoot.hidden = !open;
+		drawerTrigger?.setAttribute("aria-expanded", String(open));
+	};
+
+	if (drawerTrigger && drawerRoot) {
+		drawerTrigger.hidden = false;
+		drawerTrigger.setAttribute("aria-label", "Open collections menu");
+		drawerTrigger.addEventListener("click", () =>
+			setDrawerOpen(Boolean(drawerRoot.hidden)),
+		);
+		drawerBackdrop?.addEventListener("click", () => setDrawerOpen(false));
+		drawerClose?.addEventListener("click", () => setDrawerOpen(false));
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (!drawerRoot.isConnected) {
+				document.removeEventListener("keydown", onKeyDown);
+				return;
+			}
+			if (event.key === "Escape" && !drawerRoot.hidden) {
+				setDrawerOpen(false);
+				drawerTrigger.focus();
+			}
+		};
+		document.addEventListener("keydown", onKeyDown);
+	}
+
 	let entries: VaultEntry[] = [];
 	let activeFilter = ALL_FILTER;
-
-	filterSelect.addEventListener("change", () => {
-		activeFilter = filterSelect.value || ALL_FILTER;
-		renderFilters();
-		renderList();
-	});
 
 	function getLabelGroups() {
 		const counts = new Map<string, number>();
@@ -146,9 +193,10 @@ export function VaultPage() {
 			activeFilter = ALL_FILTER;
 		}
 
-		filterNav.replaceChildren();
-		filterSelect.replaceChildren();
-		for (const opt of options) {
+		const buildFilterButton = (
+			opt: { id: string; label: string; count: number },
+			closeOnSelect: boolean,
+		) => {
 			const active = opt.id === activeFilter;
 			const btn = document.createElement("button");
 			btn.type = "button";
@@ -167,21 +215,19 @@ export function VaultPage() {
 			btn.append(nameSpan, countSpan);
 			btn.addEventListener("click", () => {
 				activeFilter = opt.id;
+				if (closeOnSelect) setDrawerOpen(false);
 				renderFilters();
 				renderList();
 			});
-			filterNav.append(btn);
+			return btn;
+		};
 
-			filterSelect.add(
-				new Option(
-					`${opt.label} (${opt.count})`,
-					opt.id,
-					false,
-					active,
-				),
-			);
+		filterNav.replaceChildren();
+		mobileFilterNav?.replaceChildren();
+		for (const opt of options) {
+			filterNav.append(buildFilterButton(opt, false));
+			mobileFilterNav?.append(buildFilterButton(opt, true));
 		}
-		filterSelect.disabled = options.length < 2;
 	}
 
 	function renderList() {

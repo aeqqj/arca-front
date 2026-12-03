@@ -5,21 +5,58 @@ import { profileMenu } from "./profileMenu.ts";
 export function header() {
 	ensureCommandPalette();
 	const user = getSessionUser();
+	const path = window.location.pathname.replace(/\/+$/, "") || "/";
+	const admin = isAdmin(user);
+
+	const mobileTab = (
+		href: string,
+		icon: string,
+		label: string,
+		active: boolean,
+	) => /* HTML */ `
+		<a
+			href="${href}"
+			${active ? 'aria-current="page"' : ""}
+			class="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xs px-2 py-1.5 text-[11px] font-medium transition-colors ${active
+				? "bg-white/[0.08] text-fg1"
+				: "text-fg4 hover:text-fg2"}"
+		>
+			<i data-lucide="${icon}" class="size-4.5" aria-hidden="true"></i>
+			<span>${label}</span>
+		</a>
+	`;
+
 	return /* HTML */ `
 		<header
-			class="grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-b border-border bg-bg1 px-4 py-2.5 text-fg1 sm:min-h-16 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-6 sm:px-6"
+			class="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 border-b border-border bg-bg1 px-3 py-2.5 text-fg1 sm:min-h-16 sm:gap-x-6 sm:px-6"
 		>
-			<a
-				href="/"
-				class="inline-flex items-center text-xl font-bold tracking-tight text-fg1 transition-colors hover:text-fg2 sm:text-2xl"
-			>
-				arca
-			</a>
+			<div class="flex items-center gap-2">
+				<button
+					type="button"
+					data-mobile-nav-trigger
+					hidden
+					aria-label="Open navigation menu"
+					aria-expanded="false"
+					class="grid size-9 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-fg2 transition-colors hover:bg-bg3 hover:text-fg1 lg:hidden"
+				>
+					<i data-lucide="menu" class="size-4.5" aria-hidden="true"></i>
+				</button>
+				<a
+					href="/"
+					aria-label="arca home"
+					class="inline-flex items-center text-2xl font-bold tracking-tight text-fg1 transition-colors hover:text-fg2"
+				>
+					<span class="inline-flex items-baseline sm:hidden"
+						>a<span class="text-fg-link">.</span></span
+					>
+					<span class="hidden sm:inline">arca</span>
+				</a>
+			</div>
 			<form
 				action="/search"
 				role="search"
 				data-post-search
-				class="col-span-2 row-start-2 flex h-10 w-full min-w-0 max-w-2xl items-center justify-self-center gap-2.5 rounded-xs border border-border bg-bg2/90 px-3 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] transition-colors focus-within:border-white/25 focus-within:bg-bg3 sm:col-span-1 sm:col-start-2 sm:row-start-1"
+				class="flex h-9 w-full min-w-0 max-w-2xl items-center justify-self-center gap-2 rounded-xs border border-border bg-bg2/90 px-2.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] transition-colors focus-within:border-white/25 focus-within:bg-bg3 sm:h-10 sm:gap-2.5 sm:px-3"
 			>
 				<button
 					type="submit"
@@ -47,14 +84,12 @@ export function header() {
 					>/</kbd
 				>
 			</form>
-			<div
-				class="col-start-2 row-start-1 flex items-center gap-1.5 text-fg3 sm:col-start-3 sm:gap-2"
-			>
-				${isAdmin(user)
+			<div class="flex items-center gap-1 text-fg3 sm:gap-2">
+				${admin
 					? `<a
 					href="/admin"
 					aria-label="Open admin"
-					class="flex min-h-10 items-center gap-2 rounded-xs px-2.5 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+					class="grid size-9 place-items-center rounded-xs border border-border bg-bg2 text-fg2 transition-colors hover:bg-bg3 hover:text-fg1 sm:flex sm:h-auto sm:min-h-10 sm:w-auto sm:gap-2 sm:border-transparent sm:bg-transparent sm:px-2.5 sm:text-fg3"
 				>
 					<i data-lucide="shield" class="size-4" aria-hidden="true"></i>
 					<span class="hidden text-sm font-medium lg:inline"
@@ -65,7 +100,7 @@ export function header() {
 				<a
 					href="/create-post"
 					aria-label="Create post"
-					class="flex min-h-10 items-center gap-2 rounded-xs px-2.5 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+					class="hidden min-h-10 items-center gap-2 rounded-xs px-2.5 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:flex"
 				>
 					<i
 						data-lucide="circle-plus"
@@ -79,7 +114,7 @@ export function header() {
 				<a
 					href="/saved"
 					aria-label="Saved posts"
-					class="flex min-h-10 items-center gap-2 rounded-xs px-2.5 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1"
+					class="hidden min-h-10 items-center gap-2 rounded-xs px-2.5 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 sm:flex"
 				>
 					<i
 						data-lucide="bookmark"
@@ -90,8 +125,18 @@ export function header() {
 						>Saved</span
 					>
 				</a>
-				${profileMenu()}
+				<div class="hidden sm:block">${profileMenu()}</div>
 			</div>
 		</header>
+		<nav
+			aria-label="Mobile navigation"
+			class="fixed inset-x-4 z-40 grid auto-cols-fr grid-flow-col gap-1 rounded-xs border border-white/12 bg-bg2/92 p-1 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md sm:hidden"
+			style="bottom: max(0.75rem, env(safe-area-inset-bottom));"
+		>
+			${mobileTab("/", "layout-grid", "Feed", path === "/" || path === "/search")}
+			${mobileTab("/create-post", "circle-plus", "Create", path === "/create-post")}
+			${mobileTab("/saved", "bookmark", "Saved", path === "/saved" || path === "/vault")}
+			${mobileTab("/profile", "circle-user-round", "Profile", path === "/profile")}
+		</nav>
 	`;
 }

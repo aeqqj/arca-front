@@ -30,7 +30,7 @@ export function profile(own = false) {
 						<div class="group/cover relative">
 							<div
 								data-cover
-								class="h-36 w-full bg-[radial-gradient(ellipse_75%_80%_at_75%_0%,rgba(125,211,252,0.12),transparent_70%),radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(135deg,#09090b,#111115,#08080a)] [background-size:100%_100%,18px_18px,100%_100%] sm:h-48"
+								class="h-44 w-full bg-[radial-gradient(ellipse_75%_80%_at_75%_0%,rgba(125,211,252,0.12),transparent_70%),radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(135deg,#09090b,#111115,#08080a)] [background-size:100%_100%,18px_18px,100%_100%] sm:h-60"
 							></div>
 							<button
 								type="button"
@@ -60,7 +60,7 @@ export function profile(own = false) {
 								hidden
 								aria-label="Remove cover image"
 								title="Remove cover"
-								class="absolute top-3 right-12 z-20 grid size-8 cursor-pointer place-items-center rounded-xs border border-border/80 bg-bg1/85 text-fg3 opacity-0 shadow-sm backdrop-blur-xs transition-all duration-200 hover:border-bad/50 hover:bg-bg1 hover:text-bad group-hover/cover:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
+								class="absolute top-3 right-12 z-20 grid size-8 cursor-pointer place-items-center rounded-xs border border-border/80 bg-bg1/85 text-fg3 opacity-100 shadow-sm backdrop-blur-xs transition-all duration-200 hover:border-bad/50 hover:bg-bg1 hover:text-bad sm:opacity-0 sm:group-hover/cover:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
 							>
 								<i
 									data-lucide="x"
@@ -81,7 +81,7 @@ export function profile(own = false) {
 					: /* HTML */ `
 						<div
 							data-cover
-							class="h-36 w-full bg-gradient-to-br from-bg3 via-bg4 to-bg3 sm:h-48"
+							class="h-44 w-full bg-gradient-to-br from-bg3 via-bg4 to-bg3 sm:h-60"
 						></div>
 					`}
 				${own
@@ -367,9 +367,9 @@ export function bindProfileMediaControls(
 					}
 				: {
 						title: "Crop cover image",
-						aspect: 3.5,
-						outputWidth: 1400,
-						outputHeight: 400,
+						aspect: 3,
+						outputWidth: 1500,
+						outputHeight: 500,
 					},
 		);
 		if (!cropped) return;

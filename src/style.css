@@ -75,7 +75,12 @@
 @layer components {
 	.toast-stack {
 		@apply pointer-events-none fixed inset-x-4 z-50 flex flex-col items-end gap-2 sm:inset-x-6;
-		bottom: max(1rem, env(safe-area-inset-bottom));
+		bottom: calc(4.25rem + env(safe-area-inset-bottom));
+	}
+	@media (min-width: 40rem) {
+		.toast-stack {
+			bottom: max(1rem, env(safe-area-inset-bottom));
+		}
 	}
 	.toast {
 		@apply pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xs border border-border bg-bg3 py-2 pr-2 pl-3 text-fg1 shadow-lg shadow-black/30;
@@ -96,7 +101,7 @@
 		@apply flex min-h-0 flex-1 flex-col lg:flex-row;
 	}
 	.community-scroll {
-		@apply relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-5 sm:px-6 lg:px-8;
+		@apply relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-20 sm:px-6 sm:py-5 lg:px-8;
 		background-color: var(--color-bg1);
 		background-image: radial-gradient(
 			ellipse 55% 48% at 100% 100%,
@@ -429,7 +434,23 @@
 		}
 	}
 	.course-rail {
-		@apply shrink-0 border-b border-border bg-bg1 px-4 py-2 lg:w-72 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-5 lg:py-6 xl:w-76 2xl:w-80;
+		@apply hidden shrink-0 bg-bg1 lg:block lg:w-72 lg:overflow-y-auto lg:border-r lg:border-border lg:px-5 lg:py-6 xl:w-76 2xl:w-80;
+	}
+	.arca-drawer-backdrop {
+		@apply fixed inset-0 z-50 bg-black/70 backdrop-blur-xs lg:hidden;
+		animation: arca-backdrop-focus 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	}
+	.arca-drawer-panel {
+		@apply fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(82vw,20rem)] flex-col border-r border-white/12 bg-bg1 text-fg1 shadow-2xl shadow-black/80 lg:hidden;
+		animation: arca-drawer-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	}
+	@keyframes arca-drawer-in {
+		from {
+			transform: translateX(-100%);
+		}
+		to {
+			transform: translateX(0);
+		}
 	}
 	.course-rail [data-course-status]:empty {
 		display: none;
@@ -489,7 +510,7 @@
 		@apply flex-1 p-5;
 	}
 	.dashboard-panel-body--activity {
-		@apply p-0;
+		@apply overflow-x-auto p-0;
 	}
 	.dashboard-table {
 		@apply w-full border-collapse text-left;
@@ -520,7 +541,7 @@
 		@apply border-good/30 bg-good/5 text-good hover:border-good/50 hover:bg-good/15;
 	}
 	.admin-page-content {
-		@apply relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-5 sm:px-6 lg:px-8;
+		@apply relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 pt-5 pb-24 sm:px-6 lg:px-8 lg:py-5;
 		background-color: var(--color-bg1);
 		background-image: radial-gradient(
 			ellipse 55% 48% at 100% 100%,
@@ -626,7 +647,7 @@
 	}
 
 	body {
-		@apply h-screen w-screen bg-bg1 text-fg1;
+		@apply h-dvh w-screen bg-bg1 text-fg1;
 	}
 
 	input:focus-visible,

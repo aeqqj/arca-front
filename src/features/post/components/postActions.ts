@@ -492,7 +492,7 @@ function railStandaloneButton(icon: string, label: string): HTMLButtonElement {
 	const button = document.createElement("button");
 	button.type = "button";
 	button.className =
-		"grid size-12 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 disabled:opacity-40";
+		"grid size-10 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-fg3 transition-colors hover:bg-bg3 hover:text-fg1 disabled:opacity-40 md:size-12";
 	button.setAttribute("aria-label", label);
 	button.title = label;
 	const i = document.createElement("i");

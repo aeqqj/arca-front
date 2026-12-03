@@ -13,32 +13,49 @@ type Course = { id: number; name: string };
 export function sideBar() {
 	return /* HTML */ `
 		<aside class="course-rail" aria-label="Courses">
-			<div class="hidden lg:block">
-				<h2 class="sr-only">Courses</h2>
-				<nav
-					aria-label="Course filter"
-					class="flex flex-col gap-1"
-					data-course-links
-				></nav>
-			</div>
-			<div class="flex items-center gap-3 lg:hidden">
-				<label for="course-filter" class="shrink-0 text-base text-fg3"
-					>Course</label
-				>
-				<select
-					id="course-filter"
-					class="arca-select min-w-0 flex-1"
-					disabled
-				>
-					<option>All courses</option>
-				</select>
-			</div>
+			<h2 class="sr-only">Courses</h2>
+			<nav
+				aria-label="Course filter"
+				class="flex flex-col gap-1"
+				data-course-links
+			></nav>
 			<p
 				data-course-status
 				class="mt-2 text-sm text-fg4"
 				role="status"
 			></p>
 		</aside>
+		<div data-mobile-drawer-root hidden>
+			<div data-mobile-drawer-backdrop class="arca-drawer-backdrop"></div>
+			<aside
+				data-mobile-drawer-panel
+				role="dialog"
+				aria-modal="true"
+				aria-label="Courses"
+				class="arca-drawer-panel"
+			>
+				<div
+					class="flex h-14 shrink-0 items-center justify-between border-b border-border px-4"
+				>
+					<span class="text-sm font-semibold tracking-tight text-fg1"
+						>Courses</span
+					>
+					<button
+						type="button"
+						data-mobile-drawer-close
+						aria-label="Close courses menu"
+						class="grid size-8 place-items-center rounded-xs text-fg4 transition-colors hover:bg-bg3 hover:text-fg1"
+					>
+						<i data-lucide="x" class="size-4" aria-hidden="true"></i>
+					</button>
+				</div>
+				<nav
+					aria-label="Course filter mobile"
+					class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4"
+					data-course-links-mobile
+				></nav>
+			</aside>
+		</div>
 	`;
 }
 
@@ -48,15 +65,70 @@ export function bindCourseNavigation(
 	onCourseLoaded: (name: string | undefined) => void,
 ) {
 	const links = root.querySelector<HTMLElement>("[data-course-links]");
-	const select = root.querySelector<HTMLSelectElement>("#course-filter");
+	const mobileLinks = root.querySelector<HTMLElement>(
+		"[data-course-links-mobile]",
+	);
 	const status = root.querySelector<HTMLElement>("[data-course-status]");
-	if (!links || !select || !status) return;
+	const trigger = root.querySelector<HTMLButtonElement>(
+		"[data-mobile-nav-trigger]",
+	);
+	const drawerRoot = root.querySelector<HTMLElement>(
+		"[data-mobile-drawer-root]",
+	);
+	const drawerBackdrop = root.querySelector<HTMLElement>(
+		"[data-mobile-drawer-backdrop]",
+	);
+	const drawerClose = root.querySelector<HTMLButtonElement>(
+		"[data-mobile-drawer-close]",
+	);
+	if (!links || !status) return;
+
+	const setDrawerOpen = (open: boolean) => {
+		if (!drawerRoot) return;
+		drawerRoot.hidden = !open;
+		trigger?.setAttribute("aria-expanded", String(open));
+	};
+
+	if (trigger && drawerRoot) {
+		trigger.hidden = false;
+		trigger.setAttribute("aria-label", "Open courses menu");
+		trigger.addEventListener("click", () =>
+			setDrawerOpen(Boolean(drawerRoot.hidden)),
+		);
+		drawerBackdrop?.addEventListener("click", () => setDrawerOpen(false));
+		drawerClose?.addEventListener("click", () => setDrawerOpen(false));
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (!drawerRoot.isConnected) {
+				document.removeEventListener("keydown", onKeyDown);
+				return;
+			}
+			if (event.key === "Escape" && !drawerRoot.hidden) {
+				setDrawerOpen(false);
+				trigger.focus();
+			}
+		};
+		document.addEventListener("keydown", onKeyDown);
+	}
 
 	const selected = getSubjectId();
 	const query = path === "/search" ? getSearchQuery() : undefined;
 	const sort = getSearchSort();
 	const courseUrl = (subjectId?: string) =>
 		buildFeedUrl(path, { subjectId, query, sort });
+
+	const buildCourseLink = (id: string, label: string, closeOnClick: boolean) => {
+		const active = id === (selected ?? "");
+		const link = document.createElement("a");
+		link.href = courseUrl(id || undefined);
+		link.className =
+			"rounded-xs border-l-2 border-transparent px-3 py-2 text-[15px] leading-snug text-fg4 transition-colors hover:bg-white/[0.03] hover:text-fg2 aria-[current=page]:border-fg1 aria-[current=page]:bg-white/[0.05] aria-[current=page]:font-medium aria-[current=page]:text-fg1";
+		if (active) link.setAttribute("aria-current", "page");
+		link.textContent = label;
+		if (closeOnClick) {
+			link.addEventListener("click", () => setDrawerOpen(false));
+		}
+		return link;
+	};
 
 	const render = (courses: Course[]) => {
 		const options = [
@@ -71,19 +143,11 @@ export function bindCourseNavigation(
 		}
 
 		links.replaceChildren();
-		select.replaceChildren();
+		mobileLinks?.replaceChildren();
 		for (const { id, label } of options) {
-			const active = id === (selected ?? "");
-			const link = document.createElement("a");
-			link.href = courseUrl(id || undefined);
-			link.className =
-				"rounded-xs border-l-2 border-transparent px-3 py-2 text-[15px] leading-snug text-fg4 transition-colors hover:bg-white/[0.03] hover:text-fg2 aria-[current=page]:border-fg1 aria-[current=page]:bg-white/[0.05] aria-[current=page]:font-medium aria-[current=page]:text-fg1";
-			if (active) link.setAttribute("aria-current", "page");
-			link.textContent = label;
-			links.append(link);
-			select.add(new Option(label, id, false, active));
+			links.append(buildCourseLink(id, label, false));
+			mobileLinks?.append(buildCourseLink(id, label, true));
 		}
-		select.disabled = options.length < 2;
 
 		const activeCourse = options.find((o) => o.id === (selected ?? ""));
 		const scrollCanvas =
@@ -96,10 +160,6 @@ export function bindCourseNavigation(
 		}
 	};
 
-	select.addEventListener("change", () => {
-		history.pushState({}, "", courseUrl(select.value || undefined));
-		dispatchEvent(new PopStateEvent("popstate"));
-	});
 	return async () => {
 		status.textContent = "Loading courses…";
 		try {

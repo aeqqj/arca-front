@@ -146,13 +146,15 @@ function mountTopoOnHost(host: HTMLElement) {
 
 		const dx = cw / cols;
 		const dy = ch / rows;
+		const freq = 0.0046;
 		const t = now * 0.000028;
 		const driftX = now * 0.000012;
 
 		for (let j = 0; j <= rows; j++) {
 			const rowOffset = j * (cols + 1);
+			const ny = j * dy * freq;
 			for (let i = 0; i <= cols; i++) {
-				field[rowOffset + i] = fbm(i * 0.09 + driftX, j * 0.09, t);
+				field[rowOffset + i] = fbm(i * dx * freq + driftX, ny, t);
 			}
 		}
 

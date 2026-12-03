@@ -319,21 +319,20 @@ export function createPostCard(
 
 	const footer = document.createElement("div");
 	footer.className =
-		"flex flex-wrap items-center justify-between gap-3 pt-1 text-xs";
+		"flex flex-nowrap items-center justify-between gap-2 pt-1 text-xs";
 
 	if (detail) {
 		const votes = document.createElement("span");
-		votes.className = "text-fg4";
+		votes.className = "shrink-0 text-fg4";
 		votes.dataset.postVotes = "";
 		setVoteSummary(votes, post.upvoteCount ?? 0, post.downvoteCount ?? 0);
 		footer.append(votes);
 	} else {
 		const leftActions = document.createElement("div");
-		leftActions.className = "flex items-center gap-2";
+		leftActions.className = "flex shrink-0 items-center gap-2";
 		leftActions.append(
 			createFeedVotePill(post),
 			createFeedShareButton(post),
-			createFeedSaveButton(post),
 		);
 		footer.append(leftActions);
 	}
@@ -348,17 +347,19 @@ export function createPostCard(
 	);
 	if (isAnnouncementPost || labels.length) {
 		const group = document.createElement("div");
-		group.className = "flex min-w-0 flex-wrap items-center gap-1.5";
+		group.className =
+			"flex min-w-0 items-center justify-end gap-1.5 overflow-hidden";
 		if (isAnnouncementPost) {
 			const badge = document.createElement("span");
 			badge.className =
-				"inline-flex items-center gap-1 rounded-xs border border-fg-link/35 bg-fg-link/12 px-2 py-0.5 text-xs font-medium text-fg-link";
+				"inline-flex shrink-0 items-center gap-1 rounded-xs border border-fg-link/35 bg-fg-link/12 px-2 py-0.5 text-xs font-medium text-fg-link";
 			badge.innerHTML = `<i data-lucide="pin" class="size-3 shrink-0" aria-hidden="true"></i><span>Announcement</span>`;
 			group.append(badge);
 		}
 		for (const label of labels) {
 			const tag = document.createElement("span");
-			tag.className = courseBadgeClass(label);
+			tag.className = `${courseBadgeClass(label)} min-w-0 truncate`;
+			tag.title = label;
 			tag.textContent = label;
 			group.append(tag);
 		}
@@ -505,40 +506,6 @@ function createFeedShareButton(post: CommunityPost): HTMLButtonElement {
 	return button;
 }
 
-function createFeedSaveButton(post: CommunityPost): HTMLButtonElement {
-	const button = document.createElement("button");
-	button.type = "button";
-	button.dataset.feedSave = "";
-	button.setAttribute("aria-label", "Save post to vault");
-	button.title = "Save to Vault";
-	button.className =
-		"grid size-9 place-items-center rounded-xs border border-border bg-bg3 text-fg3 transition-colors hover:bg-bg4 hover:text-fg1";
-	button.innerHTML = `<i data-lucide="bookmark" class="size-4" aria-hidden="true"></i>`;
-
-	button.addEventListener("click", () => {
-		if (!getSessionUser()) {
-			openAuthPromptModal("save posts to your vault");
-			return;
-		}
-		if (post.id <= 0) return;
-		void openSaveToVaultModal(post.id, {
-			onChanged(saved) {
-				button.classList.toggle("text-fg-link", saved);
-				button.classList.toggle("text-fg3", !saved);
-				button.classList.toggle("border-fg-link/35", saved);
-				button.classList.toggle("border-border", !saved);
-				const svg = button.querySelector("svg");
-				svg?.classList.toggle("fill-current", saved);
-				springPop(button, {
-					scaleFrom: 0.9,
-					config: SPRING_PRESETS.stiff,
-				});
-			},
-		});
-	});
-	return button;
-}
-
 function createCardMenu(post: CommunityPost): HTMLElement {
 	const wrapper = document.createElement("div");
 	wrapper.className = "relative shrink-0";
@@ -573,6 +540,7 @@ function createCardMenu(post: CommunityPost): HTMLElement {
 
 	const saveBtn = document.createElement("button");
 	saveBtn.type = "button";
+	saveBtn.dataset.feedSave = "";
 	saveBtn.setAttribute("role", "menuitem");
 	saveBtn.className = "arca-menu-item min-h-8 text-xs";
 	saveBtn.textContent = "Save post";
