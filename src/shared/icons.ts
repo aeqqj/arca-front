@@ -54,6 +54,7 @@ import {
 	Keyboard,
 	Trash2,
 	SquareCode,
+	Menu,
 } from "lucide";
 
 export function initIcons(
@@ -116,6 +117,7 @@ export function initIcons(
 			Keyboard,
 			Trash2,
 			SquareCode,
+			Menu,
 		},
 	});
 }

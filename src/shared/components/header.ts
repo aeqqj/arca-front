@@ -9,12 +9,24 @@ export function header() {
 		<header
 			class="grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-b border-border bg-bg1 px-4 py-2.5 text-fg1 sm:min-h-16 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-6 sm:px-6"
 		>
-			<a
-				href="/"
-				class="inline-flex items-center text-xl font-bold tracking-tight text-fg1 transition-colors hover:text-fg2 sm:text-2xl"
-			>
-				arca
-			</a>
+			<div class="flex items-center gap-2">
+				<button
+					type="button"
+					data-mobile-nav-trigger
+					hidden
+					aria-label="Open navigation menu"
+					aria-expanded="false"
+					class="grid size-9 shrink-0 place-items-center rounded-xs border border-border bg-bg2 text-fg2 transition-colors hover:bg-bg3 hover:text-fg1 lg:hidden"
+				>
+					<i data-lucide="menu" class="size-4.5" aria-hidden="true"></i>
+				</button>
+				<a
+					href="/"
+					class="inline-flex items-center text-xl font-bold tracking-tight text-fg1 transition-colors hover:text-fg2 sm:text-2xl"
+				>
+					arca
+				</a>
+			</div>
 			<form
 				action="/search"
 				role="search"
