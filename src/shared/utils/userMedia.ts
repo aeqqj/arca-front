@@ -8,6 +8,9 @@ if (typeof window !== "undefined") {
 		const user = getSessionUser();
 		if (user) failedAvatarUsers.delete(user.id);
 	});
+	window.addEventListener("arca:session-changed", () => {
+		failedAvatarUsers.clear();
+	});
 }
 
 export function resolveUserMediaUrl(
@@ -47,26 +50,20 @@ export function attachAuthorAvatar(
 	}
 	if (!src) return;
 
+	avatar.classList.add("relative");
 	const img = document.createElement("img");
 	img.src = src;
 	img.alt = "";
 	img.loading = "lazy";
 	img.decoding = "async";
-	img.className = "size-full object-cover";
-	img.addEventListener(
-		"load",
-		() => {
-			if (avatar.isConnected) avatar.replaceChildren(img);
-		},
-		{ once: true },
-	);
+	img.className = "absolute inset-0 size-full object-cover";
 	img.addEventListener(
 		"error",
 		() => {
 			failedAvatarUsers.add(userId);
 			img.remove();
-			avatar.textContent = initials;
 		},
 		{ once: true },
 	);
+	avatar.append(img);
 }
