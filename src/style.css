@@ -656,6 +656,30 @@
 
 	* {
 		@apply font-poppins;
+		scrollbar-width: thin;
+		scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+	}
+
+	*::-webkit-scrollbar {
+		width: 6px;
+		height: 6px;
+	}
+
+	*::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	*::-webkit-scrollbar-thumb {
+		background-color: rgba(255, 255, 255, 0.14);
+		border-radius: 2px;
+	}
+
+	*::-webkit-scrollbar-thumb:hover {
+		background-color: rgba(255, 255, 255, 0.28);
+	}
+
+	*::-webkit-scrollbar-corner {
+		background: transparent;
 	}
 
 	body {
