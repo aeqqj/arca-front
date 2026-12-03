@@ -1,7 +1,7 @@
 import { api, ApiError, apiUrl } from "../../../core/api/api.ts";
 import {
 	getCurrentUser,
-	invalidateSessionUser,
+	patchSessionUser,
 	type SessionUser,
 } from "../../../core/auth/session.ts";
 import { openImageCropModal } from "../../../shared/components/imageCropModal.ts";
@@ -374,7 +374,43 @@ export function bindProfileMediaControls(
 		);
 		if (!cropped) return;
 
-		setBusy(true, kind === "cover-picture" ? "Uploading…" : undefined);
+		const prevUser = { ...user };
+		const previewUrl = URL.createObjectURL(cropped);
+		if (kind === "profile-picture") {
+			const avatarHost = section.querySelector<HTMLElement>("[data-avatar]");
+			if (avatarHost) {
+				const img = document.createElement("img");
+				img.src = previewUrl;
+				img.alt = "Profile picture";
+				img.className = "size-full object-cover";
+				avatarHost.replaceChildren(img);
+			}
+			document
+				.querySelectorAll<HTMLElement>("[data-profile-avatar-slot]")
+				.forEach((slot) => {
+					slot.querySelector("img[data-profile-avatar-img]")?.remove();
+					const img = document.createElement("img");
+					img.src = previewUrl;
+					img.alt = "";
+					img.width = 32;
+					img.height = 32;
+					img.setAttribute("data-profile-avatar-img", "");
+					img.className = "absolute inset-0 size-full object-cover";
+					slot.append(img);
+				});
+		} else {
+			const coverHost = section.querySelector<HTMLElement>("[data-cover]");
+			if (coverHost) {
+				const img = document.createElement("img");
+				img.src = previewUrl;
+				img.alt = "Profile cover";
+				img.className = "size-full object-cover";
+				coverHost.replaceChildren(img);
+			}
+			if (removeCover) removeCover.hidden = false;
+		}
+
+		setBusy(true, kind === "cover-picture" ? "Saving…" : undefined);
 		try {
 			const body = new FormData();
 			body.set("file", cropped);
@@ -382,8 +418,6 @@ export function bindProfileMediaControls(
 				`/api/v1/user/${user.id}/${kind}`,
 				body,
 			);
-
-			invalidateSessionUser();
 
 			let nextKey =
 				typeof result?.[field] === "string" && result[field]
@@ -401,19 +435,22 @@ export function bindProfileMediaControls(
 			}
 
 			user = { ...user, [field]: nextKey };
-			if (section.isConnected) onChange(user, true);
+			patchSessionUser({ [field]: nextKey });
 			showToast(
 				kind === "profile-picture"
 					? "Profile picture updated."
 					: "Cover image updated.",
 			);
 		} catch (error) {
+			URL.revokeObjectURL(previewUrl);
+			user = prevUser;
+			if (section.isConnected) onChange(prevUser, true);
 			const message =
 				error instanceof ApiError ||
 				(error instanceof Error && !(error instanceof TypeError))
 					? error.message
 					: "Could not upload image. Try again.";
-			showToast(message);
+			showToast(message, "error");
 		} finally {
 			input.value = "";
 			setBusy(false);
@@ -439,23 +476,30 @@ export function bindProfileMediaControls(
 	removeCover?.addEventListener("click", (event) => {
 		event.stopPropagation();
 		if (uploading || !window.confirm("Remove your cover image?")) return;
+		const prevUser = { ...user };
+		const optimistic = { ...user };
+		delete optimistic.cover_picture;
+		user = optimistic;
+		patchSessionUser({ cover_picture: null });
+		if (section.isConnected) onChange(user, true);
+
 		setBusy(true, "Removing…");
 		void (async () => {
 			try {
-				await api.delete(`/api/v1/user/${user.id}/cover-picture`);
-				invalidateSessionUser();
-				const next = { ...user };
-				delete next.cover_picture;
-				user = next;
-				if (section.isConnected) onChange(user, true);
+				await api.delete(`/api/v1/user/${prevUser.id}/cover-picture`);
 				showToast("Cover removed.");
 			} catch (error) {
+				user = prevUser;
+				patchSessionUser({
+					cover_picture: prevUser.cover_picture ?? null,
+				});
+				if (section.isConnected) onChange(prevUser, true);
 				const message =
 					error instanceof ApiError ||
 					(error instanceof Error && !(error instanceof TypeError))
 						? error.message
 						: "Could not remove cover image.";
-				showToast(message);
+				showToast(message, "error");
 			} finally {
 				setBusy(false);
 			}

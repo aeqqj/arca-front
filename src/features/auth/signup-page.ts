@@ -50,7 +50,7 @@ export function SignUpPage() {
                     </div>
                 </form>
             </div>
-            ${pageWatermark("ARCA")}
+            ${pageWatermark("arca")}
         </main>
     `;
 	initIcons();

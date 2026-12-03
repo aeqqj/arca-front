@@ -40,6 +40,18 @@ export function getSessionUser(): SessionUser | null {
 	return user;
 }
 
+export function isSignedIn(): boolean {
+	synchronize();
+	return Boolean(user || hasAuthSession());
+}
+
+export function patchSessionUser(patch: Partial<SessionUser>): void {
+	synchronize();
+	if (user) {
+		user = { ...user, ...patch };
+	}
+}
+
 export function isAdmin(
 	current: SessionUser | null = getSessionUser(),
 ): boolean {

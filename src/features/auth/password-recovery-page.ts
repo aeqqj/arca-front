@@ -99,7 +99,7 @@ function renderPage(heading: string, fields: string, submitLabel?: string) {
 					>
 				</div>
 			</div>
-			${pageWatermark("ARCA")}
+			${pageWatermark("arca")}
 		</main>
 	`;
 	return app.querySelector<HTMLFormElement>("form")!;

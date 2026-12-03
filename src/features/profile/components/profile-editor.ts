@@ -1,6 +1,6 @@
 import { api, ApiError } from "../../../core/api/api.ts";
 import {
-	invalidateSessionUser,
+	patchSessionUser,
 	type SessionUser,
 } from "../../../core/auth/session.ts";
 import { showToast } from "../../../shared/components/toast.ts";
@@ -260,18 +260,38 @@ export function mountProfileEditor(
 					feedback.textContent = "No changes to save.";
 					return;
 				}
-				const next = await api.patch<SessionUser>(
-					"/api/v1/user/me",
-					changes,
-				);
-				if (next?.id !== user.id)
-					throw new Error("Could not read the updated profile.");
-				user = next;
-				invalidateSessionUser();
-				if (host.isConnected) onChange(next);
-				refill();
+				const prevUser = { ...user };
+				const optimisticUser: SessionUser = { ...user, ...changes };
+				user = optimisticUser;
+				patchSessionUser(changes);
+				if (host.isConnected) onChange(optimisticUser);
 				dialog.close();
-				showToast("Profile saved.");
+
+				try {
+					const next = await api.patch<SessionUser>(
+						"/api/v1/user/me",
+						changes,
+					);
+					if (next?.id !== prevUser.id)
+						throw new Error("Could not read the updated profile.");
+					user = next;
+					patchSessionUser(next);
+					if (host.isConnected) onChange(next);
+					refill();
+					showToast("Profile saved.");
+				} catch (patchError) {
+					user = prevUser;
+					patchSessionUser(prevUser);
+					if (host.isConnected) onChange(prevUser);
+					refill();
+					const msg =
+						patchError instanceof ApiError ||
+						(patchError instanceof Error &&
+							!(patchError instanceof TypeError))
+							? patchError.message
+							: "Could not save changes. Try again.";
+					showToast(msg, "error");
+				}
 			} catch (error) {
 				feedback.classList.replace("text-fg3", "text-bad");
 				feedback.textContent =

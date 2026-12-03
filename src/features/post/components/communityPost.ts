@@ -1,12 +1,13 @@
 import { api } from "../../../core/api/api.ts";
 import { VOTE } from "../../../core/api/endpoints.ts";
-import { getSessionUser } from "../../../core/auth/session.ts";
+import { isSignedIn } from "../../../core/auth/session.ts";
 import { openAuthPromptModal } from "../../../shared/components/authPromptModal.ts";
 import { buildInlinePostMedia } from "../../../shared/components/postMedia.ts";
 import { openSaveToVaultModal } from "../../../shared/components/saveToVaultModal.ts";
 import { showToast } from "../../../shared/components/toast.ts";
 import { SPRING_PRESETS, springPop } from "../../../shared/utils/spring.ts";
 import { courseBadgeClass } from "../../../shared/utils/courseColors.ts";
+import { attachAuthorAvatar } from "../../../shared/utils/userMedia.ts";
 import {
 	htmlToText,
 	htmlToTextSnippet,
@@ -230,14 +231,14 @@ export function createPostCard(
 
 	const avatar = document.createElement(post.userId ? "a" : "span");
 	avatar.className =
-		"mt-0.5 grid size-12 shrink-0 place-items-center rounded-xs border border-border bg-bg4 text-sm font-semibold text-fg1";
+		"mt-0.5 grid size-12 shrink-0 place-items-center overflow-hidden rounded-xs border border-border bg-bg4 text-sm font-semibold text-fg1";
 	if (avatar instanceof HTMLAnchorElement && post.userId) {
 		avatar.href = `/profile?id=${encodeURIComponent(String(post.userId))}`;
 		avatar.setAttribute("aria-label", `${names.join(" ") || "Author"} profile`);
 	} else {
 		avatar.setAttribute("aria-hidden", "true");
 	}
-	avatar.textContent = initials;
+	attachAuthorAvatar(avatar, post.userId, initials);
 
 	const headMain = document.createElement("div");
 	headMain.className = "flex min-w-0 flex-1 flex-col gap-1";
@@ -379,7 +380,7 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 	const upvote = document.createElement("button");
 	upvote.type = "button";
 	upvote.className =
-		"grid size-7 place-items-center rounded-xs text-fg3 transition-colors hover:bg-bg4 hover:text-good disabled:opacity-40";
+		"grid size-7 place-items-center rounded-xs text-fg3 transition-colors hover:bg-bg4 hover:text-good";
 	upvote.setAttribute("aria-label", "Upvote");
 	upvote.setAttribute("aria-pressed", "false");
 	const upIcon = document.createElement("i");
@@ -396,7 +397,7 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 	const downvote = document.createElement("button");
 	downvote.type = "button";
 	downvote.className =
-		"grid size-7 place-items-center rounded-xs text-fg3 transition-colors hover:bg-bg4 hover:text-bad disabled:opacity-40";
+		"grid size-7 place-items-center rounded-xs text-fg3 transition-colors hover:bg-bg4 hover:text-bad";
 	downvote.setAttribute("aria-label", "Downvote");
 	downvote.setAttribute("aria-pressed", "false");
 	const downIcon = document.createElement("i");
@@ -416,35 +417,41 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 		score.classList.toggle("text-good", vote === "UPVOTE");
 		score.classList.toggle("text-bad", vote === "DOWNVOTE");
 		score.classList.toggle("text-fg2", vote === null);
-		pill.classList.toggle("border-good/35", vote === "UPVOTE");
-		pill.classList.toggle("bg-good/10", vote === "UPVOTE");
-		pill.classList.toggle("border-bad/35", vote === "DOWNVOTE");
-		pill.classList.toggle("bg-bad/10", vote === "DOWNVOTE");
-		pill.classList.toggle("bg-bg3", vote === null);
 
-		upvote.disabled = busy;
-		downvote.disabled = busy;
 		upvote.setAttribute("aria-pressed", String(vote === "UPVOTE"));
 		downvote.setAttribute("aria-pressed", String(vote === "DOWNVOTE"));
 		upvote.classList.toggle("text-good", vote === "UPVOTE");
+		upvote.classList.toggle("text-fg3", vote !== "UPVOTE");
 		downvote.classList.toggle("text-bad", vote === "DOWNVOTE");
+		downvote.classList.toggle("text-fg3", vote !== "DOWNVOTE");
 	};
 	render();
 
 	const handleVote = async (type: VoteType) => {
-		if (!getSessionUser()) {
+		if (!isSignedIn()) {
 			openAuthPromptModal("vote on posts");
 			return;
 		}
 		if (busy) return;
+		const prevVote = vote;
+		const prevCounts = { ...counts };
+		const optimisticNext: VoteType | null = vote === type ? null : type;
+		counts = applyVoteChange(prevCounts, prevVote, optimisticNext);
+		vote = optimisticNext;
 		busy = true;
 		render();
+		springPop(type === "UPVOTE" ? upvote : downvote, {
+			scaleFrom: 0.9,
+			config: SPRING_PRESETS.stiff,
+		});
+		springPop(score, { scaleFrom: 0.92, config: SPRING_PRESETS.stiff });
+
 		try {
-			let next: VoteType | null = null;
-			if (vote === type) {
+			let confirmed: VoteType | null = null;
+			if (prevVote === type) {
 				await api.delete(VOTE.BY_POST(String(post.id)));
 			} else {
-				next = readVote(
+				confirmed = readVote(
 					await api.post<unknown>(VOTE.BASE, {
 						post_id: post.id,
 						vote_type: type,
@@ -452,15 +459,14 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 				);
 			}
 			if (!pill.isConnected) return;
-			counts = applyVoteChange(counts, vote, next);
-			vote = next;
-			springPop(type === "UPVOTE" ? upvote : downvote, {
-				scaleFrom: 0.9,
-				config: SPRING_PRESETS.stiff,
-			});
-			springPop(score, { scaleFrom: 0.92, config: SPRING_PRESETS.stiff });
+			if (confirmed !== optimisticNext) {
+				counts = applyVoteChange(prevCounts, prevVote, confirmed);
+				vote = confirmed;
+			}
 		} catch {
 			if (pill.isConnected) {
+				counts = prevCounts;
+				vote = prevVote;
 				showToast("Could not update vote. Try again.", "error");
 			}
 		} finally {
@@ -546,7 +552,7 @@ function createCardMenu(post: CommunityPost): HTMLElement {
 	saveBtn.textContent = "Save post";
 	saveBtn.addEventListener("click", () => {
 		closeCardMenus();
-		if (!getSessionUser()) {
+		if (!isSignedIn()) {
 			openAuthPromptModal("save posts to your vault");
 			return;
 		}
