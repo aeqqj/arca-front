@@ -61,19 +61,25 @@ export function renderPostsScreen(pending: boolean) {
 		${pageHeader(title, subtitle, headerActions)}
 		<div class="admin-post-table-layout">
 			<div class="flex min-w-0 flex-col gap-5">
-				<form class="flex flex-wrap items-center gap-3">
-					<div class="flex-1 min-w-48">${tableSearchBar({ id: "posts-search", placeholder: pending ? "Search pending posts…" : "Search title or content…" })}</div>
-					${filterMarkup}
-					${
-						pending
-							? ""
-							: `<select name="status" class="${controlClass}" aria-label="Post status">
-						<option value="APPROVED">Approved</option><option value="PENDING_APPROVAL">Pending approval</option>
-						<option value="REJECTED">Rejected</option><option value="SUPERSEDED">Superseded</option></select>`
-					}
-					<select name="sort" class="${controlClass}" aria-label="Sort posts">
-						${pending ? '<option value="oldest">Oldest first</option><option value="newest">Newest first</option>' : '<option value="">Best match / newest</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="vote_score">Highest vote score</option>'}
-					</select><button type="submit" class="${buttonClass}">Search</button>
+				<form class="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+					<div class="flex w-full items-center gap-2 sm:min-w-52 sm:flex-1">
+						<div class="min-w-0 flex-1">${tableSearchBar({ id: "posts-search", placeholder: pending ? "Search pending posts…" : "Search title or content…" })}</div>
+						<button type="submit" class="${buttonClass} shrink-0 sm:hidden">Search</button>
+					</div>
+					<div class="grid w-full grid-cols-2 gap-2.5 sm:contents">
+						${filterMarkup}
+						${
+							pending
+								? ""
+								: `<select name="status" class="${controlClass} w-full sm:w-auto" aria-label="Post status">
+							<option value="APPROVED">Approved</option><option value="PENDING_APPROVAL">Pending approval</option>
+							<option value="REJECTED">Rejected</option><option value="SUPERSEDED">Superseded</option></select>`
+						}
+						<select name="sort" class="${controlClass} w-full sm:w-auto ${pending ? "col-span-2 sm:col-span-1" : ""}" aria-label="Sort posts">
+							${pending ? '<option value="oldest">Oldest first</option><option value="newest">Newest first</option>' : '<option value="">Best match / newest</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="vote_score">Highest vote score</option>'}
+						</select>
+					</div>
+					<button type="submit" class="${buttonClass} hidden sm:inline-flex">Search</button>
 				</form>
 				<div data-filter-status role="status" class="text-body-md text-fg3"></div>
 				${resultsMarkup(title)}
