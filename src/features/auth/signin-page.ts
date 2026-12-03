@@ -38,7 +38,7 @@ export function SignInPage() {
                     </div>
                 </form>
             </div>
-            ${pageWatermark("ARCA")}
+            ${pageWatermark("arca")}
         </main>
     `;
 	initIcons();
