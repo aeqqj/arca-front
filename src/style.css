@@ -476,7 +476,7 @@
 		}
 	}
 	.feed-rail {
-		@apply flex min-w-0 flex-col gap-4 self-start [overflow-wrap:anywhere];
+		@apply hidden min-w-0 flex-col gap-4 self-start [overflow-wrap:anywhere] xl:flex;
 	}
 	.auth-input {
 		@apply h-12 bg-bg2 px-4 border border-border rounded-xs text-sm text-fg1 placeholder:text-fg-placeholder transition-colors hover:bg-bg3/60 focus:border-fg4 focus-visible:border-fg3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg4;
