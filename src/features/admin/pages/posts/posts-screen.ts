@@ -67,9 +67,8 @@ export function renderPostsScreen(pending: boolean) {
 		<div class="admin-post-table-layout">
 			<div class="flex min-w-0 flex-col gap-5">
 				<form class="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-					<div class="flex w-full items-center gap-2 sm:min-w-52 sm:flex-1">
-						<div class="min-w-0 flex-1">${tableSearchBar({ id: "posts-search", placeholder: pending ? "Search pending posts…" : "Search title or content…" })}</div>
-						<button type="submit" class="${buttonClass} shrink-0 sm:hidden">Search</button>
+					<div class="w-full sm:min-w-52 sm:flex-1">
+						${tableSearchBar({ id: "posts-search", placeholder: pending ? "Search pending posts…" : "Search title or content…" })}
 					</div>
 					<div class="grid w-full grid-cols-2 gap-2.5 sm:contents">
 						${filterMarkup}
@@ -84,7 +83,6 @@ export function renderPostsScreen(pending: boolean) {
 							${pending ? '<option value="oldest">Oldest first</option><option value="newest">Newest first</option>' : '<option value="">Best match / newest</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="vote_score">Highest vote score</option>'}
 						</select>
 					</div>
-					<button type="submit" class="${buttonClass} hidden sm:inline-flex">Search</button>
 				</form>
 				<div data-filter-status role="status" class="text-body-md text-fg3"></div>
 				${resultsMarkup(title)}
@@ -246,7 +244,15 @@ export function renderPostsScreen(pending: boolean) {
 	form.addEventListener("change", (event) => {
 		if (event.target instanceof HTMLSelectElement) applyFilters();
 	});
+	let searchTimer: number | undefined;
+	search.addEventListener("input", () => {
+		window.clearTimeout(searchTimer);
+		searchTimer = window.setTimeout(() => {
+			if (search.value.trim() !== appliedQuery) applyFilters();
+		}, 280);
+	});
 	search.addEventListener("search", () => {
+		window.clearTimeout(searchTimer);
 		if (!search.value && appliedQuery) applyFilters();
 	});
 	root.querySelector("[data-refresh]")?.addEventListener("click", () => {
