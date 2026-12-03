@@ -272,7 +272,9 @@ async function request<T>(
 		headers.set("Content-Type", "application/json");
 	}
 
-	if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+	if (accessToken && !isAuthRequest(path)) {
+		headers.set("Authorization", `Bearer ${accessToken}`);
+	}
 
 	const response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
 

@@ -338,3 +338,14 @@ test("a cached read can finish after an in-session token refresh", async () => {
 	};
 	assert.deepEqual(await api.getCached(POST.SEARCH), { content: [] });
 });
+
+test("auth requests do not attach stale stored access tokens", async () => {
+	login("stale-expired-token");
+	let seenAuthHeader: string | null = "unset";
+	globalThis.fetch = async (_path, options) => {
+		seenAuthHeader = new Headers(options?.headers).get("Authorization");
+		return json({ access_token: "fresh", refresh_token: "fresh-r" });
+	};
+	await api.post("/api/v1/auth/login", { email: "a@usc.edu.ph", password: "x" });
+	assert.equal(seenAuthHeader, null);
+});
