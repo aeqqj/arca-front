@@ -1,5 +1,11 @@
 import { ApiError, api } from "../../core/api/api.ts";
+import { USER } from "../../core/api/endpoints.ts";
 import { normalizePosts } from "../../core/api/normalizers.ts";
+import {
+	getSessionUser,
+	isAdmin,
+	type SessionUser,
+} from "../../core/auth/session.ts";
 import { header } from "../../shared/components/header.ts";
 import {
 	bindCourseNavigation,
@@ -23,6 +29,7 @@ import {
 	getCourseAbbreviation,
 	getCourseAccentHex,
 } from "../../shared/utils/courseColors.ts";
+import { attachAuthorAvatar } from "../../shared/utils/userMedia.ts";
 import { createPostCard } from "../post/components/communityPost.ts";
 import * as homeAnnouncements from "../home/components/announcements.ts";
 import * as homeTrending from "../home/components/trending.ts";
@@ -52,6 +59,11 @@ export function renderFeed(path: "/" | "/search") {
 				? "relevance"
 				: "newest";
 	const page = getSearchPage();
+	const tab: "posts" | "profiles" =
+		isSearch &&
+		new URLSearchParams(window.location.search).get("tab") === "profiles"
+			? "profiles"
+			: "posts";
 	const announcementModule = isSearch
 		? searchAnnouncements
 		: homeAnnouncements;
@@ -68,42 +80,70 @@ export function renderFeed(path: "/" | "/search") {
 							<div class="min-w-0 xl:col-start-1 xl:row-start-1">
 								${isSearch
 									? `<div
-									class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4"
+									class="flex flex-col gap-3 border-b border-border pb-4"
 								>
-									<div class="min-w-0">
-										<h1
-											class="text-xl font-semibold text-fg1"
-										>
-											Search results
-										</h1>
-										<p
-											id="feed-query"
-											class="mt-1 text-sm text-fg4 [overflow-wrap:anywhere]"
-										></p>
-									</div>
-									<div class="flex items-center gap-2">
-										<label
-											for="feed-sort"
-											class="text-sm text-fg4"
-											>Sort by</label
-										>
-										<select
-											id="feed-sort"
-											class="arca-select"
-										>
-											${query
-												? '<option value="relevance">Relevant</option>'
-												: ""}
-											<option value="newest">
-												Recent
-											</option>
-											<option value="oldest">
-												Oldest
-											</option>
-											<option value="vote_score">
-												Top
-											</option>
-										</select>
+									<div class="flex flex-wrap items-center justify-between gap-3">
+										<div class="min-w-0">
+											<h1
+												class="text-xl font-semibold text-fg1"
+											>
+												Search results
+											</h1>
+											<p
+												id="feed-query"
+												class="mt-1 text-sm text-fg4 [overflow-wrap:anywhere]"
+											></p>
+										</div>
+										<div class="flex flex-wrap items-center gap-2.5">
+											<div
+												role="tablist"
+												aria-label="Search result type"
+												class="inline-flex rounded-xs border border-border bg-bg2 p-0.5 text-xs"
+											>
+												<button
+													type="button"
+													data-search-tab="posts"
+													role="tab"
+													aria-selected="${tab === "posts"}"
+													class="${tab === "posts" ? "rounded-xs bg-fg1 px-3 py-1.5 font-medium text-bg1 transition-colors" : "rounded-xs px-3 py-1.5 font-medium text-fg4 transition-colors hover:text-fg1"}"
+												>
+													Posts
+												</button>
+												<button
+													type="button"
+													data-search-tab="profiles"
+													role="tab"
+													aria-selected="${tab === "profiles"}"
+													class="${tab === "profiles" ? "rounded-xs bg-fg1 px-3 py-1.5 font-medium text-bg1 transition-colors" : "rounded-xs px-3 py-1.5 font-medium text-fg4 transition-colors hover:text-fg1"}"
+												>
+													Profiles
+												</button>
+											</div>
+											<div class="flex items-center gap-2"${tab === "profiles" ? " hidden" : ""}>
+												<label
+													for="feed-sort"
+													class="text-sm text-fg4"
+													>Sort by</label
+												>
+												<select
+													id="feed-sort"
+													class="arca-select"
+												>
+													${query
+														? '<option value="relevance">Relevant</option>'
+														: ""}
+													<option value="newest">
+														Recent
+													</option>
+													<option value="oldest">
+														Oldest
+													</option>
+													<option value="vote_score">
+														Top
+													</option>
+												</select>
+											</div>
+										</div>
 									</div>
 								</div>`
 									: `<div
@@ -168,11 +208,12 @@ export function renderFeed(path: "/" | "/search") {
 			? "Selected course"
 			: "All courses";
 	let totalPosts: number | undefined;
+	const unit = tab === "profiles" ? ["profile", "profiles"] : ["post", "posts"];
 	const updateSummary = () => {
 		summary.textContent =
 			totalPosts === undefined
 				? scope
-				: `${scope} · ${totalPosts} ${totalPosts === 1 ? "post" : "posts"}`;
+				: `${scope} · ${totalPosts} ${totalPosts === 1 ? unit[0] : unit[1]}`;
 	};
 	updateSummary();
 	const sortInput = app.querySelector<HTMLSelectElement>("#feed-sort")!;
@@ -190,6 +231,28 @@ export function renderFeed(path: "/" | "/search") {
 		app.querySelector<HTMLElement>("#feed-sort")?.focus();
 	});
 
+	if (isSearch) {
+		app.querySelectorAll<HTMLButtonElement>("[data-search-tab]").forEach(
+			(btn) => {
+				btn.addEventListener("click", () => {
+					const nextTab = btn.dataset.searchTab;
+					if (nextTab === tab) return;
+					const base = buildFeedUrl("/search", {
+						query,
+						subjectId,
+						sort: nextTab === "posts" ? sort : undefined,
+					});
+					const nextUrl =
+						nextTab === "profiles"
+							? `${base}${base.includes("?") ? "&" : "?"}tab=profiles`
+							: base;
+					history.pushState({}, "", nextUrl);
+					dispatchEvent(new PopStateEvent("popstate"));
+				});
+			},
+		);
+	}
+
 	const results = app.querySelector<HTMLElement>("[data-feed-results]")!;
 	const params = new URLSearchParams({
 		sort: actualSort,
@@ -198,6 +261,172 @@ export function renderFeed(path: "/" | "/search") {
 	});
 	if (query) params.set("q", query);
 	if (subjectId) params.set("subject_id", subjectId);
+
+	async function loadProfileResults() {
+		showLoading(results);
+		results.setAttribute("aria-busy", "true");
+		try {
+			const needle = query.trim().toLowerCase();
+			type ProfileHit = {
+				id: number;
+				name: string;
+				meta?: string;
+				profilePicture?: string | null;
+			};
+			let profiles: ProfileHit[] = [];
+
+			if (isAdmin(getSessionUser())) {
+				const users = await api.getCached<SessionUser[]>(USER.BASE);
+				profiles = users
+					.map((user) => {
+						const name = [user.first_name, user.last_name]
+							.map((v) => v?.trim())
+							.filter(Boolean)
+							.join(" ");
+						const meta = [user.course?.trim(), user.department?.trim()]
+							.filter(Boolean)
+							.join(" · ");
+						return {
+							id: user.id,
+							name: name || "Community member",
+							meta: meta || user.email,
+							profilePicture: user.profile_picture,
+							hay: `${name} ${user.email ?? ""} ${meta}`.toLowerCase(),
+						};
+					})
+					.filter((item) => !needle || item.hay.includes(needle));
+			} else {
+				const baseParams = new URLSearchParams({
+					sort: "newest",
+					page: "0",
+					size: "50",
+				});
+				if (subjectId) baseParams.set("subject_id", subjectId);
+				const queries: Promise<PostSearchResponse>[] = [
+					api.getCached<PostSearchResponse>(
+						`/api/v1/posts/search?${baseParams}`,
+					),
+				];
+				if (query) {
+					const qParams = new URLSearchParams(baseParams);
+					qParams.set("q", query);
+					queries.push(
+						api.getCached<PostSearchResponse>(
+							`/api/v1/posts/search?${qParams}`,
+						),
+					);
+				}
+				const responses = await Promise.all(queries);
+				const byUser = new Map<number, ProfileHit>();
+				for (const res of responses) {
+					for (const post of normalizePosts(res.content ?? [])) {
+						if (!post.userId || byUser.has(post.userId)) continue;
+						const name = [post.firstName, post.lastName]
+							.map((v) => v?.trim())
+							.filter(Boolean)
+							.join(" ");
+						if (!name) continue;
+						if (needle && !name.toLowerCase().includes(needle))
+							continue;
+						byUser.set(post.userId, {
+							id: post.userId,
+							name,
+							meta: post.departmentName?.trim() || undefined,
+						});
+					}
+				}
+				profiles = Array.from(byUser.values());
+			}
+
+			if (!results.isConnected) return;
+			totalPosts = profiles.length;
+			syncSummaryAndBanner();
+			if (!profiles.length) {
+				showStatus(
+					results,
+					"No matching profiles",
+					"Try another name or switch back to Posts.",
+					"search",
+					makeLink(
+						buildFeedUrl("/search", { query, subjectId }),
+						"View matching posts",
+					),
+				);
+				return;
+			}
+
+			results.replaceChildren(
+				...profiles.map((profile, index) => {
+					const card = document.createElement("a");
+					card.href = `/profile?id=${encodeURIComponent(String(profile.id))}`;
+					card.className =
+						"arca-card-interactive arca-stagger-in flex items-center justify-between gap-3.5 p-4";
+					card.style.animationDelay = `${Math.min(index, 6) * 35}ms`;
+
+					const left = document.createElement("div");
+					left.className = "flex min-w-0 items-center gap-3.5";
+
+					const avatar = document.createElement("span");
+					avatar.className =
+						"grid size-12 shrink-0 place-items-center overflow-hidden rounded-xs border border-border bg-bg4 text-sm font-semibold text-fg1";
+					const initials =
+						profile.name
+							.split(/\s+/)
+							.filter(Boolean)
+							.slice(0, 2)
+							.map((part) => Array.from(part)[0])
+							.join("")
+							.toUpperCase() || "?";
+					attachAuthorAvatar(
+						avatar,
+						profile.id,
+						initials,
+						profile.profilePicture,
+					);
+
+					const textWrap = document.createElement("div");
+					textWrap.className = "min-w-0";
+					const nameEl = document.createElement("p");
+					nameEl.className =
+						"truncate text-base font-semibold text-fg1";
+					nameEl.textContent = profile.name;
+					textWrap.append(nameEl);
+					if (profile.meta) {
+						const metaEl = document.createElement("p");
+						metaEl.className = "truncate text-xs text-fg4";
+						metaEl.textContent = profile.meta;
+						textWrap.append(metaEl);
+					}
+
+					left.append(avatar, textWrap);
+
+					const arrow = document.createElement("i");
+					arrow.dataset.lucide = "arrow-right";
+					arrow.className = "size-4 shrink-0 text-fg5";
+					arrow.setAttribute("aria-hidden", "true");
+
+					card.append(left, arrow);
+					return card;
+				}),
+			);
+			initIcons(results);
+		} catch {
+			if (!results.isConnected) return;
+			const retry = document.createElement("button");
+			retry.type = "button";
+			retry.textContent = "Try again";
+			retry.addEventListener("click", loadFeed);
+			showStatus(
+				results,
+				"Profiles could not be loaded",
+				"The user directory is temporarily unavailable.",
+				"search",
+				retry,
+			);
+		} finally {
+			results.removeAttribute("aria-busy");
+		}
+	}
 
 	async function loadResults() {
 		showLoading(results);
@@ -300,7 +529,11 @@ export function renderFeed(path: "/" | "/search") {
 		syncSummaryAndBanner();
 	});
 	function loadFeed() {
-		void loadResults();
+		if (tab === "profiles") {
+			void loadProfileResults();
+		} else {
+			void loadResults();
+		}
 		void loadCourses?.();
 		void announcementModule.loadAnnouncements(app);
 		void trendingModule.loadTrending(app);

@@ -139,17 +139,25 @@ export function profile(own = false) {
 						data-profile-name
 						class="text-2xl font-semibold tracking-tight text-fg1 [overflow-wrap:anywhere]"
 					></h1>
-					<p
-						data-profile-meta
-						class="text-body-md text-fg4 empty:hidden [overflow-wrap:anywhere]"
-					></p>
+					<div
+						class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
+					>
+						<p
+							data-profile-meta
+							class="min-w-0 text-body-md text-fg4 empty:hidden [overflow-wrap:anywhere]"
+						></p>
+						<p
+							data-profile-email
+							class="ml-auto text-right text-xs text-fg5 empty:hidden [overflow-wrap:anywhere]"
+						></p>
+					</div>
 				</div>
 				<p
 					data-profile-bio
 					class="max-w-prose whitespace-pre-wrap text-body-md leading-6 text-fg3 empty:hidden [overflow-wrap:anywhere]"
 				></p>
 				<div
-					class="mt-1 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-border/70 pt-3.5 text-xs text-fg4"
+					class="mt-1 flex flex-col gap-2 border-t border-border/70 pt-3.5 text-xs text-fg4 sm:flex-row sm:items-center sm:justify-between"
 				>
 					<div
 						data-profile-stats
@@ -244,6 +252,10 @@ export function updateProfileSummary(
 		.filter(Boolean)
 		.join(" · ");
 	section.querySelector("[data-profile-bio]")!.textContent = user.bio ?? "";
+	const emailEl = section.querySelector<HTMLElement>("[data-profile-email]");
+	if (emailEl) {
+		emailEl.textContent = user.email?.trim() ?? "";
+	}
 
 	const media = `/api/v1/user/${user.id}`;
 	setPicture(

@@ -409,6 +409,7 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 	let counts = { up: post.upvoteCount ?? 0, down: post.downvoteCount ?? 0 };
 	let vote: VoteType | null = null;
 	let busy = false;
+	let interacted = false;
 
 	const render = () => {
 		const net = counts.up - counts.down;
@@ -427,12 +428,26 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 	};
 	render();
 
+	if (isSignedIn() && post.id > 0 && (!post.status || post.status === "APPROVED")) {
+		void api
+			.getCached<unknown>(VOTE.MY_VOTE(String(post.id)))
+			.then((response) => {
+				if (!pill.isConnected || interacted) return;
+				vote = readVote(response);
+				render();
+			})
+			.catch(() => {
+				// Ignore initial vote-state lookup failures on feed cards.
+			});
+	}
+
 	const handleVote = async (type: VoteType) => {
 		if (!isSignedIn()) {
 			openAuthPromptModal("vote on posts");
 			return;
 		}
 		if (busy) return;
+		interacted = true;
 		const prevVote = vote;
 		const prevCounts = { ...counts };
 		const optimisticNext: VoteType | null = vote === type ? null : type;
@@ -463,11 +478,16 @@ function createFeedVotePill(post: CommunityPost): HTMLElement {
 				counts = applyVoteChange(prevCounts, prevVote, confirmed);
 				vote = confirmed;
 			}
-		} catch {
+		} catch (cause) {
 			if (pill.isConnected) {
 				counts = prevCounts;
 				vote = prevVote;
-				showToast("Could not update vote. Try again.", "error");
+				showToast(
+					cause instanceof Error
+						? cause.message
+						: "Could not update vote. Try again.",
+					"error",
+				);
 			}
 		} finally {
 			if (pill.isConnected) {
