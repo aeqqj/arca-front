@@ -1,3 +1,4 @@
+import { NotFoundPage } from "../../features/errors/not-found-page.ts";
 import { SignInPage } from "../../features/auth/signin-page.ts";
 import { SignUpPage } from "../../features/auth/signup-page.ts";
 import {
@@ -84,14 +85,6 @@ export const routes: Record<string, Route> = {
 	},
 	404: {
 		access: "public",
-		page: () => {
-			document.querySelector("#app")!.innerHTML = `
-				<main class="mx-auto flex w-full max-w-xl flex-col gap-4 px-6 py-16 text-fg1">
-					<h1 class="text-2xl font-semibold">Page not found</h1>
-					<p class="text-sm text-fg3">This address may have changed.</p>
-					<a href="/" class="w-fit text-sm text-fg-link underline">Back to feed</a>
-				</main>
-			`;
-		},
+		page: NotFoundPage,
 	},
 };
